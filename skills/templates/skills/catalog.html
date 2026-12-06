@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Skill Catalog{% endblock %}
+{% block eyebrow %}SKILLS MASTER CATALOG{% endblock %}
+{% block page_heading %}Manage Master Skills{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head"><h3>Configured Skills ({{ skills_list|length }})</h3></div>
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Skill catalog">
+      <table class="data-table">
+        <thead><tr><th>Skill Name</th><th>Category</th><th>Description</th></tr></thead>
+        <tbody>
+          {% for sk in skills_list %}
+          <tr>
+            <td><strong>{{ sk.name }}</strong></td>
+            <td><span class="badge badge-blue">{{ sk.get_category_display }}</span></td>
+            <td>{{ sk.description }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Add New Skill</h3></div>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Skill</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

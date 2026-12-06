@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Assessment Patterns{% endblock %}
+{% block eyebrow %}ASSESSMENTS / PATTERNS{% endblock %}
+{% block page_heading %}Assessment Patterns{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_pattern' %}" class="btn btn-primary btn-sm">＋ Add Pattern</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Subject Assessment Patterns</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'component_list' %}" class="btn btn-outline btn-sm">Components</a>
+      <a href="{% url 'component_marks_list' %}" class="btn btn-outline btn-sm">Component Marks</a>
+      <a href="{% url 'assessment_list' %}" class="btn btn-outline btn-sm">Assessments</a>
+    </div>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Assessment patterns table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Pattern Type</th>
+          <th>Internal Max</th>
+          <th>Semester Max</th>
+          <th>Method</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in patterns %}
+        <tr>
+          <td><strong>{{ item.subject.subject_code }}</strong> — {{ item.subject.subject_name }}</td>
+          <td>{{ item.get_pattern_type_display }}</td>
+          <td>{{ item.internal_max_marks }}</td>
+          <td>{{ item.semester_max_marks }}</td>
+          <td>{{ item.get_calculation_method_display }}</td>
+          <td>{{ item.assessment_notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No assessment patterns configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}My Account{% endblock %}
+{% block eyebrow %}USER ACCOUNT{% endblock %}
+{% block page_heading %}My Profile &amp; Permissions{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'accounts:password_change' %}" class="btn btn-outline btn-sm">🔑 Change Password</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Account Details</h3>
+      <span class="badge badge-blue">{{ primary_role_label }}</span>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Assigned Roles &amp; Scope</h3>
+    </div>
+    <p style="color: var(--muted);">
+      <strong>Username:</strong> {{ request.user.username }}<br>
+      <strong>Active Groups:</strong>
+      {% for r in roles %}
+        <span class="badge badge-blue">{{ r }}</span>
+      {% empty %}
+        <span class="badge badge-slate">Standard Member</span>
+      {% endfor %}
+    </p>
+
+    {% if student_profile %}
+      <div class="panel" style="background: var(--surface-alt); margin-top: 14px;">
+        <strong>Linked Student Record</strong><br>
+        {{ student_profile.name }} ({{ student_profile.register_number }})<br>
+        <span style="color:var(--muted); font-size:12.5px;">{{ student_profile.department }} · Year {{ student_profile.year }} · Sem {{ student_profile.semester }} · Sec {{ student_profile.section }}</span>
+      </div>
+    {% endif %}
+
+    {% if parent_profile %}
+      <div class="panel" style="background: var(--surface-alt); margin-top: 14px;">
+        <strong>Parent / Guardian Profile</strong><br>
+        Phone: {{ parent_profile.phone|default:"Not provided" }}<br>
+        <a href="{% url 'portal_parent' %}" class="btn btn-outline btn-sm" style="margin-top:8px;">Manage Linked Wards →</a>
+      </div>
+    {% endif %}
+
+    {% if profile %}
+      <p style="color: var(--muted); margin-top: 14px;">
+        <strong>Employee ID:</strong> {{ profile.employee_id|default:"Not assigned" }}<br>
+        <strong>Department Scope:</strong> {{ profile.department|default:"All Departments" }}
+      </p>
+      <h4 style="margin: 16px 0 10px;">Assigned Subjects</h4>
+      {% if profile.assigned_subjects.all %}
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          {% for sub in profile.assigned_subjects.all %}
+            <span class="badge badge-blue">{{ sub.subject_code }} — {{ sub.subject_name }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: var(--muted);">No subject restriction configured; accessing cohort subjects based on department role.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Subjects{% endblock %}
+{% block eyebrow %}ACADEMIC MANAGEMENT{% endblock %}
+{% block page_heading %}Subjects &amp; Curriculum{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_subject' %}" class="btn btn-primary btn-sm">＋ Add Subject</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Configured Subjects ({{ subjects|length }})</h3>
+  </div>
+
+  <search>
+    <form method="get" class="filter-bar">
+      <input type="search" name="search" placeholder="Search code, subject name, dept..." value="{{ query }}" style="min-inline-size:250px;">
+      <select name="department">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <input type="number" name="semester" placeholder="Sem" value="{{ selected_sem }}" min="1" max="8" style="inline-size:90px;">
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      <a href="{% url 'subject_list' %}" class="btn btn-outline btn-sm">Reset</a>
+    </form>
+  </search>
+
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Subjects table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Subject Name</th>
+          <th>Course Type</th>
+          <th>Department</th>
+          <th>Yr / Sem</th>
+          <th>Credits</th>
+          <th>Avg Marks</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for subject in subjects %}
+        <tr>
+          <td><strong>{{ subject.subject_code }}</strong></td>
+          <td>{{ subject.subject_name }}</td>
+          <td><span class="badge badge-blue">{{ subject.get_course_type_display }}</span></td>
+          <td>{{ subject.department }}</td>
+          <td>Y{{ subject.year }} / S{{ subject.semester }}</td>
+          <td>{{ subject.credits }}</td>
+          <td>{% if subject.avg_marks != None %}<strong>{{ subject.avg_marks|floatformat:1 }}%</strong>{% else %}—{% endif %}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'edit_subject' subject.id %}" class="btn btn-outline btn-sm">Edit</a>
+            {% if is_admin_role %}
+            <a href="{% url 'delete_subject' subject.id %}" class="btn btn-rose btn-sm">Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-state">No subjects found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

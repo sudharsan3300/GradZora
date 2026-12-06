@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Notification Inbox{% endblock %}
+{% block eyebrow %}COMMUNICATIONS &amp; PREFERENCES{% endblock %}
+{% block page_heading %}Notification Center{% endblock %}
+
+{% block topbar_actions %}
+<form method="post" action="{% url 'notifications:mark_all_read' %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-outline btn-sm">✓ Mark All Read</button>
+</form>
+{% endblock %}
+
+{% block content %}
+{% if active_alerts %}
+<section class="panel" style="margin-bottom:16px; border-inline-start:4px solid var(--amber);">
+  <div class="panel-head">
+    <h3>Active Academic &amp; Attendance Alerts ({{ active_alerts|length }})</h3>
+    <a href="{% url 'accounts:alerts_center' %}?sync=1" class="btn btn-outline btn-sm">↻ Sync Live Alerts</a>
+  </div>
+  {% for al in active_alerts %}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+      <div>
+        <span class="badge {% if al.severity == 'CRITICAL' %}badge-red{% else %}badge-amber{% endif %}">{{ al.get_alert_type_display }}</span>
+        <strong style="margin-left:6px;">{{ al.student.name }} ({{ al.student.register_number }})</strong> — {{ al.title }}
+        <div style="font-size:12px; color:var(--muted);">{{ al.message }}</div>
+      </div>
+      {% if is_admin_role or is_faculty_role %}
+      <form method="post" action="{% url 'accounts:resolve_alert' al.id %}" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'notifications:center' %}">
+        <button type="submit" class="btn btn-emerald btn-sm">Resolve</button>
+      </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Inbox ({{ unread_count }} unread)</h3>
+      <form method="get" class="filter-bar" style="margin:0;">
+        <select name="status">
+          <option value="all" {% if filter_status == 'all' %}selected{% endif %}>All</option>
+          <option value="unread" {% if filter_status == 'unread' %}selected{% endif %}>Unread</option>
+          <option value="read" {% if filter_status == 'read' %}selected{% endif %}>Read</option>
+        </select>
+        <select name="type">
+          <option value="">All Categories</option>
+          {% for k, lbl in notification_types %}
+            <option value="{{ k }}" {% if filter_type == k %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      </form>
+    </div>
+
+    {% for n in notifications_list %}
+      <div class="notif-card {% if not n.read_status %}unread{% endif %}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <span class="badge {% if not n.read_status %}badge-blue{% else %}badge-slate{% endif %}">{{ n.notification_type }}</span>
+            <strong style="margin-left:6px;">{{ n.title }}</strong>
+          </div>
+          <small style="color:var(--muted);">{{ n.created_date|date:"d M Y, h:i A" }}</small>
+        </div>
+        <p style="margin:6px 0 8px; font-size:13px; color:var(--ink-soft);">{{ n.message }}</p>
+        <div style="display:flex; gap:8px;">
+          {% if n.link_url %}
+          <form method="post" action="{% url 'notifications:mark_read' n.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="follow" value="1">
+            <button type="submit" class="btn btn-outline btn-sm">Open →</button>
+          </form>
+          {% endif %}
+          {% if not n.read_status %}
+          <form method="post" action="{% url 'notifications:mark_read' n.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm">Mark Read</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">No notifications in your inbox yet.</div>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Notification Preferences</h3></div>
+    <form method="post" action="{% url 'notifications:preferences' %}">
+      {% csrf_token %}
+      {% for pref in preferences %}
+      <label style="display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9; cursor:pointer;">
+        <span><strong>{{ pref.label }}</strong></span>
+        <input type="checkbox" name="pref_{{ pref.type }}" {% if pref.enabled %}checked{% endif %} style="inline-size:18px; block-size:18px; accent-color:var(--primary);">
+      </label>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary btn-sm" style="width:100%; margin-top:14px;">Save Preferences</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

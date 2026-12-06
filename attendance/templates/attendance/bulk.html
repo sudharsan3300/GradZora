@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Bulk Attendance Register{% endblock %}
+{% block eyebrow %}SMART ATTENDANCE / CLASS REGISTER{% endblock %}
+{% block page_heading %}Bulk Daily Attendance Entry{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>1. Select Session Date &amp; Cohort</h3>
+    <a href="{% url 'attendance_home' %}" class="btn btn-outline btn-sm">← Attendance Analytics</a>
+  </div>
+  <form method="get" class="filter-bar">
+    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" required>
+    <select name="subject">
+      <option value="">General Session (All Subjects)</option>
+      {% for sub in subjects %}
+        <option value="{{ sub.id }}" {% if subject_id == sub.id|stringformat:"s" %}selected{% endif %}>
+          {{ sub.subject_code }} — {{ sub.subject_name }} ({{ sub.department }} Y{{ sub.year }}/S{{ sub.semester }})
+        </option>
+      {% endfor %}
+    </select>
+    <select name="department">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <input type="number" name="year" placeholder="Year" value="{{ selected_year }}" min="1" max="5" style="inline-size:85px;">
+    <input type="number" name="semester" placeholder="Sem" value="{{ selected_semester }}" min="1" max="8" style="inline-size:85px;">
+    <button type="submit" class="btn btn-primary btn-sm">Load Class</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>2. Mark Attendance ({{ student_entries|length }} student(s) on {{ selected_date|date:"d M Y" }})</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-emerald btn-sm" data-mark-all="P">All Present</button>
+      <button type="button" class="btn btn-rose btn-sm" data-mark-all="A">All Absent</button>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_bulk">
+    <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" name="subject" value="{{ subject_id }}">
+    <input type="hidden" name="department" value="{{ selected_dept }}">
+    <input type="hidden" name="year" value="{{ selected_year }}">
+    <input type="hidden" name="semester" value="{{ selected_semester }}">
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Bulk attendance list">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Register No.</th>
+            <th>Student</th>
+            <th>Dept / Sem</th>
+            <th>Attendance Status</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in student_entries %}
+          <tr>
+            <td><strong>{{ entry.student.register_number }}</strong></td>
+            <td>{{ entry.student.name }}</td>
+            <td>{{ entry.student.department }} · Y{{ entry.student.year }}/S{{ entry.student.semester }}</td>
+            <td>
+              <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                {% for code, label in status_choices %}
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600; font-size:12.5px;">
+                  <input type="radio" name="status_{{ entry.student.id }}" value="{{ code }}" {% if entry.status == code %}checked{% endif %}>
+                  {{ label }}
+                </label>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              <input type="text" name="remarks_{{ entry.student.id }}" value="{{ entry.remarks }}" placeholder="Optional note"
+                     style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; inline-size:180px;">
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty-state">No students match the selected cohort filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if student_entries %}
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button type="submit" class="btn btn-primary">Save Class Attendance</button>
+      <a href="{% url 'attendance_home' %}" class="btn btn-outline">Cancel</a>
+    </div>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

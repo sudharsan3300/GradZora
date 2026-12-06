@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Internships & Jobs{% endblock %}
+{% block eyebrow %}CAREER PLACEMENT PORTAL{% endblock %}
+{% block page_heading %}Internships &amp; Job Opportunities{% endblock %}
+
+{% block topbar_actions %}
+{% if own_student %}
+  <a href="{% url 'placements:my_applications' %}" class="btn btn-outline btn-sm">☑ My Applications</a>
+{% endif %}
+{% if is_officer %}
+  <a href="{% url 'placements:officer_portal' %}" class="btn btn-primary btn-sm">Placement Officer Console →</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form method="get" class="filter-bar" style="margin:0;">
+    <input type="search" name="search" value="{{ query }}" placeholder="Search role, company, description...">
+    <select name="kind">
+      <option value="all" {% if kind_filter == 'all' %}selected{% endif %}>All Opportunities</option>
+      <option value="internship" {% if kind_filter == 'internship' %}selected{% endif %}>Internships Only</option>
+      <option value="job" {% if kind_filter == 'job' %}selected{% endif %}>Full-Time Jobs Only</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{% url 'placements:board' %}" class="btn btn-outline btn-sm">Reset</a>
+  </form>
+</section>
+
+{% if internship_cards %}
+<h2 style="margin: 0 0 12px; font-size: 17px;">Internships ({{ internship_cards|length }})</h2>
+<div class="grid-3">
+  {% for card in internship_cards %}
+  <article class="rec-card {% if not card.obj.is_expired %}primary{% endif %}">
+    <div class="rec-head">
+      <div>
+        <span class="badge badge-blue">Internship · {{ card.obj.duration }}</span>
+        <h3 style="margin:6px 0 2px; font-size:16.5px;">{{ card.obj.role }}</h3>
+        <div style="font-size:12.5px; color:var(--muted);">{{ card.obj.company.name }} · {{ card.obj.stipend|default:"Stipend TBD" }}</div>
+      </div>
+      {% if card.match_pct != None %}
+        <span class="score-pill">{{ card.match_pct }}% skill match</span>
+      {% endif %}
+    </div>
+
+    <p style="margin:0; font-size:13px; color:var(--ink-soft);">{{ card.obj.description|truncatechars:140 }}</p>
+    <div style="font-size:12px; color:var(--muted);">
+      <strong>Eligibility:</strong> {{ card.obj.eligibility }}<br>
+      <strong>Deadline:</strong> {{ card.obj.deadline|date:"d M Y" }}
+      {% if card.obj.is_expired %}<span class="badge badge-Expired" style="margin-left:6px;">Expired</span>{% endif %}
+    </div>
+
+    {% if card.req_skills %}
+    <div class="skill-chip-row">
+      {% for rs in card.req_skills %}
+        <span class="badge badge-slate">{{ rs.skill.name }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if own_student %}
+    <div style="margin-top:auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      {% if card.application %}
+        <span class="badge badge-{{ card.application.status }}">Status: {{ card.application.status }}</span>
+        {% if card.application.status == 'Saved' or card.application.status == 'Withdrawn' %}
+          {% if not card.obj.is_expired %}
+          <form method="post" action="{% url 'placements:apply' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="internship">
+            <input type="hidden" name="opportunity_id" value="{{ card.obj.id }}">
+            <input type="hidden" name="action" value="apply">
+            <button type="submit" class="btn btn-primary btn-sm">Apply Now</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      {% elif not card.obj.is_expired %}
+        <form method="post" action="{% url 'placements:apply' %}" style="display:flex; gap:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="internship">
+          <input type="hidden" name="opportunity_id" value="{{ card.obj.id }}">
+          <button type="submit" name="action" value="apply" class="btn btn-primary btn-sm">Apply</button>
+          <button type="submit" name="action" value="save" class="btn btn-outline btn-sm">Save</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if job_cards %}
+<h2 style="margin: 18px 0 12px; font-size: 17px;">Full-Time Job Opportunities ({{ job_cards|length }})</h2>
+<div class="grid-3">
+  {% for card in job_cards %}
+  <article class="rec-card {% if not card.obj.is_expired %}primary{% endif %}">
+    <div class="rec-head">
+      <div>
+        <span class="badge badge-green">Full-Time · {{ card.obj.package }}</span>
+        <h3 style="margin:6px 0 2px; font-size:16.5px;">{{ card.obj.job_role }}</h3>
+        <div style="font-size:12.5px; color:var(--muted);">{{ card.obj.company.name }} · {{ card.obj.company.location }}</div>
+      </div>
+      {% if card.match_pct != None %}
+        <span class="score-pill">{{ card.match_pct }}% skill match</span>
+      {% endif %}
+    </div>
+
+    <p style="margin:0; font-size:13px; color:var(--ink-soft);">{{ card.obj.description|truncatechars:140 }}</p>
+    <div style="font-size:12px; color:var(--muted);">
+      <strong>Eligibility:</strong> {{ card.obj.eligibility }}<br>
+      <strong>Deadline:</strong> {{ card.obj.deadline|date:"d M Y" }}
+      {% if card.obj.is_expired %}<span class="badge badge-Expired" style="margin-left:6px;">Expired</span>{% endif %}
+    </div>
+
+    {% if card.req_skills %}
+    <div class="skill-chip-row">
+      {% for rs in card.req_skills %}
+        <span class="badge badge-slate">{{ rs.skill.name }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if own_student %}
+    <div style="margin-top:auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      {% if card.application %}
+        <span class="badge badge-{{ card.application.status }}">Status: {{ card.application.status }}</span>
+        {% if card.application.status == 'Saved' or card.application.status == 'Withdrawn' %}
+          {% if not card.obj.is_expired %}
+          <form method="post" action="{% url 'placements:apply' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="job">
+            <input type="hidden" name="opportunity_id" value="{{ card.obj.id }}">
+            <input type="hidden" name="action" value="apply">
+            <button type="submit" class="btn btn-primary btn-sm">Apply Now</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      {% elif not card.obj.is_expired %}
+        <form method="post" action="{% url 'placements:apply' %}" style="display:flex; gap:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="job">
+          <input type="hidden" name="opportunity_id" value="{{ card.obj.id }}">
+          <button type="submit" name="action" value="apply" class="btn btn-primary btn-sm">Apply</button>
+          <button type="submit" name="action" value="save" class="btn btn-outline btn-sm">Save</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not internship_cards and not job_cards %}
+<div class="panel"><div class="empty-state">No active placement opportunities posted yet.</div></div>
+{% endif %}
+{% endblock %}

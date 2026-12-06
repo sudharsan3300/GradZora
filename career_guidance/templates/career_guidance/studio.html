@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block title %}AI Career & Course Recommendations{% endblock %}
+{% block eyebrow %}AI-BASED PERSONALISED CAREER &amp; COURSE RECOMMENDATION{% endblock %}
+{% block page_heading %}AI Career &amp; Course Studio · {{ student.name }}{% endblock %}
+
+{% block topbar_actions %}
+{% if can_edit %}
+<form method="post" action="{% url 'career_guidance:generate' student.id %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-primary btn-sm">✦ Generate AI Recommendations</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="disclaimer-banner">
+  <strong>AI Explainability &amp; Advisory Note:</strong> {{ disclaimer }}
+</div>
+
+{% if is_staff_viewer and students_list %}
+<section class="panel" style="padding:14px 20px;">
+  <form method="get" class="filter-bar" style="margin:0;">
+    <label for="stu_sel" style="font-weight:700;">Select Student:</label>
+    <select id="stu_sel" name="student">
+      {% for s in students_list %}
+        <option value="{{ s.id }}" {% if s.id == student.id %}selected{% endif %}>{{ s.register_number }} — {{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline btn-sm">Switch Student</button>
+    <a href="{% url 'skills:hub' %}?student={{ student.id }}" class="btn btn-outline btn-sm">Inspect Skills →</a>
+  </form>
+</section>
+{% endif %}
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Verified Skills <span class="kpi-ico emerald">✓</span></div>
+    <div class="kpi-val">{{ verified_skills_count }}</div>
+    <div class="kpi-sub">Faculty-assessed or evidence-backed</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Self-Declared Skills <span class="kpi-ico amber">?</span></div>
+    <div class="kpi-val">{{ self_skills_count }}</div>
+    <div class="kpi-sub">Weighted lower until verified</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Stated Interests <span class="kpi-ico">✦</span></div>
+    <div class="kpi-val">{{ interests|length }}</div>
+    <div class="kpi-sub">Career domains selected</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Last AI Run <span class="kpi-ico">⌁</span></div>
+    <div class="kpi-val" style="font-size:17px;">{% if latest_rec %}{{ latest_rec.recommendation_date|date:"d M Y" }}{% else %}Not Run{% endif %}</div>
+    <div class="kpi-sub">{% if latest_rec %}{{ latest_rec.algorithm_version }}{% else %}Click Generate above{% endif %}</div>
+  </div>
+</section>
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Career Interests Profile</h3>
+    </div>
+    {% if interests %}
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        {% for intr in interests %}
+          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; background:var(--primary-soft); border-radius:999px; font-size:12.5px;">
+            <strong>{{ intr.interest_category }}</strong>
+            <span class="badge badge-blue">{{ intr.preference }}/5</span>
+            {% if can_edit %}
+            <form method="post" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_interest">
+              <input type="hidden" name="interest_id" value="{{ intr.id }}">
+              <button type="submit" aria-label="Remove {{ intr.interest_category }}" style="border:0; background:none; color:var(--rose); cursor:pointer; font-weight:700;">×</button>
+            </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted); margin-top:0;">Add your top 2–3 interest areas so the AI engine can blend interests with verified skills and marks.</p>
+    {% endif %}
+
+    {% if can_edit %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_interest">
+      <div class="form-grid">
+        {% for field in interest_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-outline btn-sm">Save Interest</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Generate Fresh AI Recommendations</h3>
+    </div>
+    <p style="color:var(--ink-soft); margin-top:0;">
+      Our Hybrid XAI SkillGraph engine inspects <strong>verified vs. self-declared skills</strong>, <strong>academic subject marks</strong>, <strong>projects &amp; approved activities</strong>, and <strong>career interests</strong> to generate explainable matches with gap analysis.
+    </p>
+    {% if can_edit %}
+    <form method="post" action="{% url 'career_guidance:generate' student.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary" style="width:100%;">✦ Run AI Career &amp; Course Recommendation</button>
+    </form>
+    {% endif %}
+    {% if latest_rec %}
+      <div style="margin-top:12px; font-size:12.5px; color:var(--muted);">
+        <strong>Snapshot:</strong> {{ latest_rec.summary_notes }}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if latest_rec %}
+<div data-tabs>
+  <div role="tablist" class="tab-list" aria-label="Recommendation categories">
+    <button type="button" role="tab" id="tab-careers" class="tab-btn" aria-selected="true">
+      Top Career Paths ({{ primary_careers|length }})
+    </button>
+    <button type="button" role="tab" id="tab-courses" class="tab-btn" aria-selected="false">
+      Recommended Courses ({{ primary_courses|length }})
+    </button>
+    <button type="button" role="tab" id="tab-alts" class="tab-btn" aria-selected="false">
+      Alternative Paths &amp; Courses ({{ alt_careers|length|add:alt_courses|length }})
+    </button>
+  </div>
+
+  <div role="tabpanel" aria-labelledby="tab-careers" tabindex="0">
+    <div class="tab-panel-inner">
+      <div class="grid-3">
+        {% for item in primary_careers %}
+        <article class="rec-card primary">
+          <div class="rec-head">
+            <div>
+              <span class="badge badge-blue" style="margin-bottom:6px;">Rank #{{ item.rank }} · Primary Match</span>
+              <h3 style="margin:0; font-size:17px;">{{ item.career.name }}</h3>
+              <div style="font-size:12px; color:var(--muted);">{{ item.career.domain }} · {{ item.career.average_salary }}</div>
+            </div>
+            <div class="score-pill" title="Matching estimate, not a guarantee">{{ item.match_score }}%</div>
+          </div>
+
+          <p style="margin:0; font-size:13px; color:var(--ink-soft);"><strong>Why Recommended:</strong> {{ item.explanation }}</p>
+
+          <div>
+            <strong style="font-size:12px;">Matched Skills:</strong>
+            <div class="skill-chip-row" style="margin-top:4px;">
+              {% for ms in item.matched_skills %}
+                <span class="badge {% if ms.verified %}badge-verified-faculty{% else %}badge-self-declared{% endif %}">
+                  {{ ms.skill }} ({% if ms.verified %}Verified{% else %}Self-Declared{% endif %})
+                </span>
+              {% empty %}
+                <span style="font-size:12px; color:var(--muted);">None recorded yet</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div>
+            <strong style="font-size:12px;">Missing Skills to Build:</strong>
+            <div class="skill-chip-row" style="margin-top:4px;">
+              {% for miss in item.missing_skills %}
+                <span class="badge badge-red">{{ miss.skill }} ({{ miss.importance }})</span>
+              {% empty %}
+                <span class="badge badge-green">All required skills covered!</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if item.prerequisites_needed %}
+          <div style="font-size:12px; color:var(--amber);">
+            <strong>Prerequisites Needed:</strong> {{ item.prerequisites_needed|join:", " }}
+          </div>
+          {% endif %}
+
+          {% if can_edit %}
+          <form method="post" action="{% url 'career_guidance:adopt_roadmap' student.id item.career_id %}" style="margin-top:auto;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">➔ Build Learning Roadmap</button>
+          </form>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div role="tabpanel" aria-labelledby="tab-courses" hidden="until-found">
+    <div class="tab-panel-inner">
+      <div class="grid-3">
+        {% for item in primary_courses %}
+        <article class="rec-card primary">
+          <div class="rec-head">
+            <div>
+              <span class="badge badge-green" style="margin-bottom:6px;">Course #{{ item.rank }} · {{ item.course.difficulty_level }}</span>
+              <h3 style="margin:0; font-size:16.5px;">{{ item.course.name }}</h3>
+              <div style="font-size:12px; color:var(--muted);">{{ item.course.provider }} · {{ item.course.duration }}</div>
+            </div>
+            <div class="score-pill">{{ item.match_score }}%</div>
+          </div>
+
+          <p style="margin:0; font-size:13px; color:var(--ink-soft);"><strong>Why Recommended:</strong> {{ item.explanation }}</p>
+
+          <div>
+            <strong style="font-size:12px;">Skills You Will Gain:</strong>
+            <div class="skill-chip-row" style="margin-top:4px;">
+              {% for sk in item.missing_skills %}
+                <span class="badge badge-blue">{{ sk.skill }} ({{ sk.importance }})</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if item.matched_skills %}
+          <div>
+            <strong style="font-size:12px;">Matching Existing Skills / Prerequisites Met:</strong>
+            <div class="skill-chip-row" style="margin-top:4px;">
+              {% for ms in item.matched_skills %}
+                <span class="badge badge-verified-evidence">{{ ms.skill }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if item.prerequisites_needed %}
+          <div style="font-size:12px; color:var(--amber);">
+            <strong>Prerequisites Needed:</strong> {{ item.prerequisites_needed|join:"; " }}
+          </div>
+          {% endif %}
+
+          {% if item.course.url %}
+            <a href="{{ item.course.url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-top:auto;">Open Course Provider ↗</a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div role="tabpanel" aria-labelledby="tab-alts" hidden="until-found">
+    <div class="tab-panel-inner">
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h3>Alternative Career Paths</h3></div>
+          {% for item in alt_careers %}
+            <div class="rec-card" style="margin-bottom:12px;">
+              <div class="rec-head">
+                <div>
+                  <strong>{{ item.career.name }}</strong>
+                  <div style="font-size:12px; color:var(--muted);">{{ item.career.domain }}</div>
+                </div>
+                <span class="score-pill">{{ item.match_score }}%</span>
+              </div>
+              <p style="margin:0; font-size:13px;">{{ item.explanation }}</p>
+              {% if can_edit %}
+              <form method="post" action="{% url 'career_guidance:adopt_roadmap' student.id item.career_id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Adopt Alternative Roadmap →</button>
+              </form>
+              {% endif %}
+            </div>
+          {% empty %}
+            <div class="empty-state">No alternative career items recorded.</div>
+          {% endfor %}
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Alternative Courses</h3></div>
+          {% for item in alt_courses %}
+            <div class="rec-card" style="margin-bottom:12px;">
+              <div class="rec-head">
+                <div>
+                  <strong>{{ item.course.name }}</strong>
+                  <div style="font-size:12px; color:var(--muted);">{{ item.course.provider }} · {{ item.course.duration }}</div>
+                </div>
+                <span class="score-pill">{{ item.match_score }}%</span>
+              </div>
+              <p style="margin:0; font-size:13px;">{{ item.explanation }}</p>
+            </div>
+          {% empty %}
+            <div class="empty-state">No alternative courses recorded.</div>
+          {% endfor %}
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

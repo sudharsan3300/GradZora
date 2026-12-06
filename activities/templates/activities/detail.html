@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ activity.title }}{% endblock %}
+{% block eyebrow %}ACTIVITY VERIFICATION WORKFLOW{% endblock %}
+{% block page_heading %}{{ activity.title }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'activities:list' %}" class="btn btn-outline btn-sm">← All Activities</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Activity Details</h3>
+      <span class="badge badge-{{ activity.status }}">{{ activity.status }}</span>
+    </div>
+    <p>
+      <strong>Student:</strong> <a href="{% url 'student_detail' activity.student_id %}">{{ activity.student.name }} ({{ activity.student.register_number }})</a><br>
+      <strong>Category:</strong> {{ activity.category.icon }} {{ activity.category.name }} · <strong>Level:</strong> {{ activity.level }}<br>
+      <strong>Date:</strong> {{ activity.date|date:"d M Y" }} · <strong>Organizer:</strong> {{ activity.organizer|default:"—" }}
+    </p>
+    <p style="color:var(--ink-soft);">{{ activity.description }}</p>
+
+    {% if activity.skills_gained.all %}
+      <h4 style="margin:14px 0 8px;">Skills Claimed / Demonstrated</h4>
+      <div class="skill-chip-row">
+        {% for sk in activity.skills_gained.all %}
+          <span class="badge badge-blue">{{ sk.name }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <h4 style="margin:18px 0 8px;">Submitted Evidence Files</h4>
+    {% for ev in activity.evidences.all %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--surface-alt); border:1px solid var(--line); border-radius:10px; margin-bottom:8px;">
+        <div>
+          <strong>{{ ev.caption|default:"Evidence Document" }}</strong>
+          <div style="font-size:12px; color:var(--muted);">Uploaded {{ ev.uploaded_date|date:"d M Y, h:i A" }}</div>
+        </div>
+        <a href="{{ ev.file.url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open File ↗</a>
+      </div>
+    {% empty %}
+      <div class="empty-state" style="padding:14px;">No evidence files uploaded yet.</div>
+    {% endfor %}
+
+    {% if is_student_role or can_verify %}
+    <form method="post" enctype="multipart/form-data" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_evidence">
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="ev_file">Upload Additional Evidence</label>
+          <input type="file" id="ev_file" name="file" required>
+        </div>
+        <div class="form-field">
+          <label for="ev_cap">Caption</label>
+          <input type="text" id="ev_cap" name="caption" placeholder="Certificate or photo proof">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-outline btn-sm">Attach File</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Faculty Verification &amp; Audit History</h3></div>
+    {% if can_verify %}
+      <form method="post" style="margin-bottom:20px;">
+        {% csrf_token %}
+        {% for field in verify_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="width:100%;">Submit Verification Decision</button>
+      </form>
+    {% endif %}
+
+    <h4 style="margin:0 0 10px;">Verification Log</h4>
+    {% for v in activity.verifications.all %}
+      <div style="padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>{{ v.reviewed_by.get_full_name|default:v.reviewed_by.username }}</strong>
+          <span class="badge badge-{{ v.decision }}">{{ v.decision }}</span>
+        </div>
+        <p style="margin:6px 0 4px; font-size:13px;">{{ v.feedback|default:"No feedback notes." }}</p>
+        <small style="color:var(--muted);">{{ v.verified_at|date:"d M Y, h:i A" }}</small>
+      </div>
+    {% empty %}
+      <div class="empty-state">Awaiting faculty review.</div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

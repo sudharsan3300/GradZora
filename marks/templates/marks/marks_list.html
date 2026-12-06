@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Marks Management{% endblock %}
+{% block eyebrow %}ACADEMIC RECORDS / MARKS{% endblock %}
+{% block page_heading %}Marks Management{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_marks' %}" class="btn btn-primary btn-sm">＋ Add Marks</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Student Marks ({{ marks|length }})</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'assessment_list' %}" class="btn btn-outline btn-sm">Assessments</a>
+      <a href="{% url 'pattern_list' %}" class="btn btn-outline btn-sm">Patterns</a>
+      <a href="{% url 'export_students_xlsx' %}" class="btn btn-outline btn-sm">⇩ Excel</a>
+    </div>
+  </div>
+
+  <search>
+    <form method="get" class="filter-bar">
+      <input type="search" name="search" placeholder="Search student or subject..." value="{{ query }}" style="min-inline-size:250px;">
+      <select name="department">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      <a href="{% url 'marks_list' %}" class="btn btn-outline btn-sm">Reset</a>
+    </form>
+  </search>
+
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Marks table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>Internal</th>
+          <th>Semester</th>
+          <th>Total</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mark in marks %}
+        <tr>
+          <td>
+            <a href="{% url 'student_detail' mark.student_id %}" style="font-weight:700;">{{ mark.student.name }}</a>
+            <div style="font-size:12px; color:var(--muted);">{{ mark.student.register_number }}</div>
+          </td>
+          <td>{{ mark.subject.subject_code }} — {{ mark.subject.subject_name }}</td>
+          <td>{{ mark.internal_marks }}</td>
+          <td>{{ mark.semester_marks }}</td>
+          <td><strong>{{ mark.total_marks }}</strong></td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'edit_marks' mark.id %}" class="btn btn-outline btn-sm">Edit</a>
+            {% if is_admin_role %}
+            <a href="{% url 'delete_marks' mark.id %}" class="btn btn-rose btn-sm">Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No marks records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

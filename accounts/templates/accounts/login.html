@@ -1,0 +1,197 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In | GradZora</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    .auth-page {
+      min-block-size: 100dvh;
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      background: #0f172a;
+    }
+    .auth-hero {
+      padding: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #e2e8f0;
+      background: radial-gradient(circle at top right, rgba(59, 91, 253, 0.36), transparent 55%),
+                  radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.18), transparent 45%),
+                  linear-gradient(160deg, #0b132b 0%, #172554 100%);
+    }
+    .auth-hero h1 {
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      color: #fff;
+      margin: 0 0 12px;
+      line-height: 1.18;
+    }
+    .portal-badges {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .auth-feat {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 13px 15px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .auth-feat strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .auth-panel {
+      background: #f8fafc;
+      display: grid;
+      place-items: center;
+      padding: 32px 24px;
+    }
+    .auth-card {
+      inline-size: min(440px, 100%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: var(--shadow-md);
+    }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      border-block-end: 1px solid var(--line);
+    }
+    @media (max-width: 900px) {
+      .auth-page { grid-template-columns: 1fr; }
+      .auth-hero { padding: 28px 24px; }
+    }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <section class="auth-hero">
+    <div>
+      <div class="brand-box" style="border:0; padding:0; margin-bottom:28px;">
+        <div class="brand-mark">GZ</div>
+        <div>
+          <div class="brand-title">GradZora</div>
+          <span class="brand-sub">Academic, Career &amp; Placement AI</span>
+        </div>
+      </div>
+      <h1>Unified Portal for Academic Excellence &amp; AI Career Guidance</h1>
+      <p style="color:#cbd5e1; max-inline-size: 500px; margin: 0;">
+        One secure sign-in powered by role-based permissions. Every stakeholder lands directly in their tailored workspace.
+      </p>
+
+      <div class="portal-badges">
+        <div class="auth-feat">
+          <strong>Student Portal</strong>
+          View attendance &amp; marks, submit verified activities, build skills &amp; portfolio, explore AI Career &amp; Course Recommendations, and track roadmaps.
+        </div>
+        <div class="auth-feat">
+          <strong>Parent / Guardian Portal</strong>
+          Monitor linked wards' attendance compliance, academic scores, AI risk alerts, and verified achievements.
+        </div>
+        <div class="auth-feat">
+          <strong>Faculty &amp; Mentor Portal</strong>
+          Manage marks, smart attendance, AI performance predictions, verify activities, and assess student skills.
+        </div>
+        <div class="auth-feat">
+          <strong>Placement Officer &amp; Admin</strong>
+          Publish internships &amp; job drives, track application pipelines, schedule interviews, and issue offers.
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 12px; color: #94a3b8; margin-top: 24px;">
+      Single Unified Login · Django Groups &amp; Permissions · Explainable AI
+    </div>
+  </section>
+
+  <main class="auth-panel">
+    <div class="auth-card">
+      <div class="page-eyebrow">UNIFIED PORTAL ACCESS</div>
+      <h2 style="margin: 4px 0 6px; font-size: 22px;">Sign in to your account</h2>
+      <p style="margin: 0 0 20px; color: var(--muted); font-size: 13px;">
+        Sign in as a Student, Parent/Guardian, Faculty Member, Placement Officer, or Administrator.
+      </p>
+
+      {% if messages %}
+      <div class="flash-stack">
+        {% for message in messages %}
+          <div class="flash {{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if not has_users %}
+      <div class="flash info" style="margin-bottom: 18px;">
+        No user accounts exist yet.
+        <a href="{% url 'accounts:setup_initial_admin' %}" style="font-weight:700; text-decoration:underline;">
+          Create the initial Administrator account →
+        </a>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="flash error" role="alert" style="margin-bottom: 14px;">
+            {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="form-field">
+          <label for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.password.id_for_label }}">Password</label>
+          <div class="pw-wrap">
+            {{ form.password }}
+            <button type="button" class="pw-toggle" data-toggle-pw="{{ form.password.id_for_label }}" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
+          Sign In to My Portal
+        </button>
+      </form>
+
+      <div class="auth-divider">New to GradZora?</div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+        <a href="{% url 'accounts:register' %}?role=student" class="btn btn-outline btn-sm" style="width:100%;">
+          Student
+        </a>
+        <a href="{% url 'accounts:register' %}?role=parent" class="btn btn-outline btn-sm" style="width:100%;">
+          Parent
+        </a>
+        <a href="{% url 'accounts:register' %}?role=staff" class="btn btn-outline btn-sm" style="width:100%;">
+          Faculty / TPO
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

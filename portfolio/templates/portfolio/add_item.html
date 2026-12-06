@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}{{ item_title }}{% endblock %}
+{% block eyebrow %}STUDENT PORTFOLIO{% endblock %}
+{% block page_heading %}{{ item_title }}{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-inline-size: 720px;">
+  <div class="panel-head">
+    <h3>{{ item_title }}</h3>
+    <a href="{% url 'portfolio:home' %}" class="btn btn-outline btn-sm">← Back to Portfolio</a>
+  </div>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if can_pick %}
+    <div class="form-field">
+      <label for="id_student_id">Student</label>
+      <select name="student_id" id="id_student_id" required>
+        {% for s in accessible_students %}
+          <option value="{{ s.id }}">{{ s.register_number }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    {% for field in form %}
+    <div class="form-field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+      {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Save to Portfolio</button>
+  </form>
+</section>
+{% endblock %}

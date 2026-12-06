@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Parent & Guardian Portal{% endblock %}
+{% block eyebrow %}PARENT / GUARDIAN PORTAL{% endblock %}
+{% block page_heading %}Ward Academic &amp; Achievement Monitor{% endblock %}
+
+{% block content %}
+{% if verified_links %}
+<section class="panel" style="padding:14px 20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <strong>Viewing Ward:</strong>
+      {% for link in verified_links %}
+        <a href="?ward={{ link.student_id }}" class="btn btn-sm {% if selected_ward and selected_ward.id == link.student_id %}btn-primary{% else %}btn-outline{% endif %}">
+          {{ link.student.name }} ({{ link.relationship }})
+        </a>
+      {% endfor %}
+    </div>
+    <span class="badge badge-green">{{ verified_links|length }} Verified Ward(s)</span>
+  </div>
+</section>
+{% endif %}
+
+{% if ward_data %}
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Ward Profile</div>
+    <div class="kpi-val" style="font-size:20px;">{{ ward_data.student.register_number }}</div>
+    <div class="kpi-sub">{{ ward_data.student.department }} · Yr {{ ward_data.student.year }} / Sem {{ ward_data.student.semester }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Average Marks <span class="kpi-ico emerald">◈</span></div>
+    <div class="kpi-val">{% if ward_data.avg_marks != None %}{{ ward_data.avg_marks }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{{ ward_data.marks_qs|length }} subject(s)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Attendance Rate <span class="kpi-ico amber">◷</span></div>
+    <div class="kpi-val">{% if ward_data.att_pct != None %}{{ ward_data.att_pct }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{% if ward_data.att_shortage %}Below 75% threshold{% else %}{{ ward_data.attended }}/{{ ward_data.held }} sessions{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Verified Achievements <span class="kpi-ico">★</span></div>
+    <div class="kpi-val">{{ ward_data.achievements|length }}</div>
+    <div class="kpi-sub">{{ ward_data.approved_activities|length }} approved activities</div>
+  </div>
+</section>
+
+{% if ward_data.alerts %}
+<section class="panel" style="border-inline-start: 4px solid var(--rose);">
+  <div class="panel-head"><h3>Active Alerts for {{ ward_data.student.name }}</h3></div>
+  {% for al in ward_data.alerts %}
+    <div class="flash {% if al.severity == 'CRITICAL' %}error{% else %}warning{% endif %}" style="margin-bottom:8px;">
+      <strong>{{ al.title }}</strong> — {{ al.message }}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Academic Marks</h3></div>
+    {% if ward_data.marks_qs %}
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Ward marks">
+      <table class="data-table">
+        <thead><tr><th>Subject</th><th>Internal</th><th>Semester</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for m in ward_data.marks_qs %}
+          <tr>
+            <td><strong>{{ m.subject.subject_code }}</strong> — {{ m.subject.subject_name }}</td>
+            <td>{{ m.internal_marks }}</td>
+            <td>{{ m.semester_marks }}</td>
+            <td><strong>{{ m.total_marks }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No marks recorded yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Verified Achievements &amp; Approved Activities</h3>
+      <a href="{% url 'portfolio:student_view' ward_data.student.id %}" class="btn btn-outline btn-sm">Full Portfolio →</a>
+    </div>
+    {% for act in ward_data.approved_activities %}
+      <div style="padding:8px 0; border-bottom:1px solid #f1f5f9;">
+        <strong>{{ act.title }}</strong>
+        <span class="badge badge-Approved" style="margin-left:6px;">{{ act.category.name }}</span>
+        <div style="font-size:12px; color:var(--muted);">{{ act.date|date:"d M Y" }} · {{ act.level }}</div>
+      </div>
+    {% empty %}
+      <div class="empty-state">No faculty-verified activities recorded yet.</div>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>AI Academic Predictions</h3></div>
+    {% if ward_data.predictions %}
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Ward AI predictions">
+      <table class="data-table">
+        <thead><tr><th>Subject</th><th>Predicted</th><th>Risk</th></tr></thead>
+        <tbody>
+          {% for p in ward_data.predictions %}
+          <tr>
+            <td>{{ p.subject.subject_code }} — {{ p.subject.subject_name }}</td>
+            <td><strong>{{ p.predicted_marks }}%</strong></td>
+            <td><span class="badge badge-{{ p.risk_level }}">{{ p.risk_level }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No AI academic predictions generated yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Career Roadmap Progress</h3></div>
+    {% if ward_data.active_roadmap %}
+      <strong>{{ ward_data.active_roadmap.title }}</strong>
+      <div style="margin: 8px 0 12px;">
+        <div class="progress-track"><div class="progress-fill" data-progress="{{ ward_data.active_roadmap.completion_percentage }}"></div></div>
+        <small style="color:var(--muted);">{{ ward_data.active_roadmap.completion_percentage }}% completed</small>
+      </div>
+      {% for g in ward_data.active_roadmap.goals.all|slice:":5" %}
+        <div style="display:flex; justify-content:space-between; padding:5px 0; font-size:13px;">
+          <span>{{ g.step_order }}. {{ g.goal }}</span>
+          <span class="badge {% if g.status == 'Completed' %}badge-Completed{% elif g.status == 'In Progress' %}badge-InProgress{% else %}badge-slate{% endif %}">{{ g.status }}</span>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">Your ward has not created a career learning roadmap yet.</div>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+  <div class="panel">
+    <div class="empty-state">
+      <h3 style="margin-top:0;">No Verified Ward Linked Yet</h3>
+      <p>Link your child's Register Number below. Once verified by Faculty or Administration, their academic progress, attendance, and achievements will appear here.</p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Link Another Student / Ward</h3></div>
+    {% if pending_links %}
+      <div style="margin-bottom:14px;">
+        <strong style="font-size:12.5px;">Pending Verification:</strong>
+        {% for pl in pending_links %}
+          <div class="flash warning" style="margin-top:6px;">
+            {{ pl.student.name }} ({{ pl.student.register_number }}) · {{ pl.relationship }} — Awaiting Faculty/Admin verification
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="link_ward">
+      {% for field in link_form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary btn-sm">Request Guardian Link</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Guardian Contact Information</h3></div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_contact">
+      {% for field in contact_form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-outline btn-sm">Save Contact Details</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

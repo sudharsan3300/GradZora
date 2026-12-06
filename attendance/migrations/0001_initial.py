@@ -1,0 +1,7 @@
+from django.db import migrations, models
+import django.db.models.deletion
+
+class Migration(migrations.Migration):
+    initial = True
+    dependencies = [('students', '0002_alter_student_id'), ('academics', '0002_subject_course_type')]
+    operations = [migrations.CreateModel(name='AttendanceRecord', fields=[('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')), ('date', models.DateField()), ('status', models.CharField(choices=[('P', 'Present'), ('A', 'Absent'), ('OD', 'On Duty'), ('L', 'Leave')], default='P', max_length=2)), ('remarks', models.CharField(blank=True, max_length=250)), ('created_at', models.DateTimeField(auto_now_add=True)), ('student', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='attendance_records', to='students.student')), ('subject', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='attendance_records', to='academics.subject'))], options={'ordering': ['-date', 'student__name']}), migrations.AddConstraint(model_name='attendancerecord', constraint=models.UniqueConstraint(fields=('student', 'subject', 'date'), name='unique_student_subject_attendance_date')), migrations.AddIndex(model_name='attendancerecord', index=models.Index(fields=['date', 'status'], name='attendance_date_status_idx')), migrations.AddIndex(model_name='attendancerecord', index=models.Index(fields=['student', 'date'], name='attendance_student_date_idx'))]

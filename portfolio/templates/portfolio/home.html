@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.name }} Portfolio{% endblock %}
+{% block eyebrow %}VERIFIED STUDENT PORTFOLIO{% endblock %}
+{% block page_heading %}{{ student.name }} · Showcase &amp; Evidence{% endblock %}
+
+{% block topbar_actions %}
+{% if can_edit %}
+  <a href="{% url 'portfolio:add_project' %}" class="btn btn-primary btn-sm">＋ Add Project</a>
+  <a href="{% url 'portfolio:add_certificate' %}" class="btn btn-outline btn-sm">＋ Add Certificate</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if students_list|length > 1 %}
+<section class="panel" style="padding:14px 20px;">
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <strong>Student Portfolio:</strong>
+    {% for s in students_list|slice:":12" %}
+      <a href="{% url 'portfolio:student_view' s.id %}" class="btn btn-sm {% if s.id == student.id %}btn-primary{% else %}btn-outline{% endif %}">{{ s.register_number }} — {{ s.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Verified &amp; Declared Skills</h3>
+    <a href="{% url 'career_guidance:student_studio' student.id %}" class="btn btn-outline btn-sm">Run AI Career Match →</a>
+  </div>
+  <div class="skill-chip-row">
+    {% for s in verified_skills %}
+      <span class="badge {% if s.source_type == 'Faculty-Assessed' %}badge-verified-faculty{% else %}badge-verified-evidence{% endif %}">
+        ✓ {{ s.skill.name }} ({{ s.proficiency_level }} · {{ s.source_type }})
+      </span>
+    {% endfor %}
+    {% for s in self_skills %}
+      <span class="badge badge-self-declared">{{ s.skill.name }} ({{ s.proficiency_level }} · Self-Declared)</span>
+    {% endfor %}
+    {% if not verified_skills and not self_skills %}
+      <span style="color:var(--muted);">No skills added yet.</span>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Projects ({{ projects|length }})</h3>
+      {% if can_edit %}<a href="{% url 'portfolio:add_project' %}" class="btn btn-outline btn-sm">＋ Project</a>{% endif %}
+    </div>
+    {% for proj in projects %}
+      <div style="padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>{{ proj.title }}</strong>
+          {% if proj.is_verified %}
+            <span class="badge badge-verified-evidence">✓ Verified</span>
+          {% else %}
+            <span class="badge badge-Pending">Pending Verification</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin:4px 0;">Tech: {{ proj.technologies }}</div>
+        <p style="margin:6px 0; font-size:13px;">{{ proj.description }}</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          {% if proj.repository_url %}<a href="{{ proj.repository_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Repository ↗</a>{% endif %}
+          {% if can_verify and not proj.is_verified %}
+            <form method="post" action="{% url 'portfolio:verify_project' proj.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-emerald btn-sm">Verify Project</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">No projects added yet.</div>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Certificates ({{ certificates|length }})</h3>
+      {% if can_edit %}<a href="{% url 'portfolio:add_certificate' %}" class="btn btn-outline btn-sm">＋ Certificate</a>{% endif %}
+    </div>
+    {% for cert in certificates %}
+      <div style="padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>{{ cert.certificate_name }}</strong>
+          {% if cert.is_verified %}
+            <span class="badge badge-verified-evidence">✓ Verified</span>
+          {% else %}
+            <span class="badge badge-Pending">Unverified</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin:4px 0;">{{ cert.issuer }} · Issued {{ cert.issue_date|date:"d M Y" }}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          {% if cert.file %}<a href="{{ cert.file.url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">View Certificate ↗</a>{% endif %}
+          {% if can_verify and not cert.is_verified %}
+            <form method="post" action="{% url 'portfolio:verify_certificate' cert.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-emerald btn-sm">Verify Certificate</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state">No certificates uploaded yet.</div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Verified Achievements &amp; Approved Activities</h3>
+    {% if can_verify %}<a href="{% url 'portfolio:add_achievement' %}" class="btn btn-outline btn-sm">＋ Record Achievement</a>{% endif %}
+  </div>
+  {% for ach in achievements %}
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+      <div>
+        <strong>{{ ach.title }}</strong>
+        <span class="badge badge-blue" style="margin-left:6px;">{{ ach.get_achievement_type_display }}</span>
+        <div style="font-size:12.5px; color:var(--muted);">{{ ach.description }}</div>
+      </div>
+      <span style="font-size:12px; color:var(--muted);">{{ ach.date|date:"d M Y" }}</span>
+    </div>
+  {% empty %}
+    <div class="empty-state">Approved activities automatically populate verified achievements here.</div>
+  {% endfor %}
+</section>
+{% endblock %}

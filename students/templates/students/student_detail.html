@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.name }} — Student Profile{% endblock %}
+{% block eyebrow %}INDIVIDUAL STUDENT INTELLIGENCE{% endblock %}
+{% block page_heading %}{{ student.name }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'export_student_pdf' student.id %}" class="btn btn-primary btn-sm">⇩ Student PDF Report</a>
+<a href="{% url 'predictions:prediction_home' %}?student={{ student.id }}" class="btn btn-outline btn-sm">⌁ Run AI Forecast</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <div style="font-size:12px; letter-spacing:1.2px; text-transform:uppercase; opacity:.85;">
+      {{ student.register_number }} · {{ student.department }}
+    </div>
+    <h2 style="margin-top:4px;">{{ student.name }}</h2>
+    <p>
+      Year {{ student.year }} · Semester {{ student.semester }} · Section {{ student.section }}
+      · {{ student.email }}
+      {% if student.date_of_birth %} · DOB: {{ student.date_of_birth|date:"d M Y" }}{% endif %}
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a href="{% url 'portfolio:student_view' student.id %}" class="btn btn-white btn-sm">▤ Portfolio</a>
+    <a href="{% url 'career_guidance:student_studio' student.id %}" class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">✦ Career AI</a>
+    <a href="{% url 'learning:student_roadmap' student.id %}" class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">➔ Roadmap</a>
+    {% if is_admin_role or is_faculty_role %}
+    <a href="{% url 'edit_student' student.id %}" class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">✎ Edit Profile</a>
+    <a href="{% url 'attendance_add' %}?student={{ student.id }}" class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">＋ Attendance</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Overall Average <span class="kpi-ico">◈</span></div>
+    <div class="kpi-val">{% if overall_avg != None %}{{ overall_avg }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{{ marks_qs|length }} subject(s) graded</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Attendance Rate <span class="kpi-ico {% if overall_attendance_pct != None and overall_attendance_pct < 75 %}rose{% else %}emerald{% endif %}">◷</span></div>
+    <div class="kpi-val">{% if overall_attendance_pct != None %}{{ overall_attendance_pct }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{{ attendance_guidance }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Passed / At Risk <span class="kpi-ico emerald">✓</span></div>
+    <div class="kpi-val">{{ passed_count }} / {{ failed_count }}</div>
+    <div class="kpi-sub">Based on 50% pass threshold</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Active Alerts <span class="kpi-ico {% if active_alerts %}rose{% endif %}">⚠</span></div>
+    <div class="kpi-val">{{ active_alerts|length }}</div>
+    <div class="kpi-sub">Attendance &amp; risk notifications</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel" style="border-left: 4px solid var(--emerald);">
+    <div class="panel-head"><h3>Strengths &amp; Positive Indicators</h3></div>
+    {% if strengths %}
+      <ul style="margin:0; padding-left:18px; display:grid; gap:8px;">
+        {% for item in strengths %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">Record marks and attendance to compute academic strengths.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel" style="border-left: 4px solid var(--rose);">
+    <div class="panel-head"><h3>Focus Areas &amp; Risks</h3></div>
+    {% if weaknesses %}
+      <ul style="margin:0; padding-left:18px; display:grid; gap:8px;">
+        {% for item in weaknesses %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No weaknesses or threshold violations detected so far.</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Subject-wise Marks Breakdown</h3></div>
+    {% if subject_breakdown %}
+      <div class="chart-box"><canvas id="studentMarksChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">No cohort subjects configured yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Assessment Progression &amp; Attendance</h3></div>
+    {% if assessments_qs %}
+      <div class="chart-box"><canvas id="studentTrendChart"></canvas></div>
+    {% elif total_held %}
+      <div class="chart-box"><canvas id="studentAttChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">Add internal assessments or attendance records to visualize trends.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Subject-by-Subject Academic &amp; Attendance Matrix</h3>
+    <a href="{% url 'add_marks' %}" class="btn btn-outline btn-sm">＋ Enter Marks</a>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Student subject breakdown">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Course Type</th>
+          <th>Internal</th>
+          <th>Semester</th>
+          <th>Total / Grade</th>
+          <th>Subject Attendance</th>
+          <th>Latest AI Forecast</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in subject_breakdown %}
+        <tr>
+          <td>
+            <strong>{{ row.subject.subject_code }}</strong> — {{ row.subject.subject_name }}
+            <div style="font-size:11.5px; color:var(--muted);">{{ row.subject.credits }} credits</div>
+          </td>
+          <td>{{ row.subject.get_course_type_display }}</td>
+          <td>{% if row.mark %}{{ row.mark.internal_marks }} / {{ row.internal_max|floatformat:0 }}{% else %}—{% endif %}</td>
+          <td>{% if row.mark %}{{ row.mark.semester_marks }} / {{ row.semester_max|floatformat:0 }}{% else %}—{% endif %}</td>
+          <td>
+            {% if row.mark %}
+              <strong>{{ row.mark.total_marks }}</strong>
+              <span class="badge {% if row.grade == 'RA' %}badge-red{% else %}badge-green{% endif %}">{{ row.grade }}</span>
+            {% else %}
+              <span style="color:var(--muted);">Pending</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if row.att_pct != None %}
+              <span class="badge {% if row.att_shortage %}badge-red{% else %}badge-green{% endif %}">
+                {{ row.att_pct }}% ({{ row.att_present }}/{{ row.att_held }})
+              </span>
+            {% else %}
+              <span style="color:var(--muted);">No logs</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if row.prediction %}
+              <a href="{% url 'predictions:prediction_detail' row.prediction.id %}">
+                <strong>{{ row.prediction.predicted_marks }}%</strong>
+                <span class="badge badge-{{ row.prediction.risk_level }}">{{ row.prediction.risk_level }}</span>
+              </a>
+            {% else %}
+              <a href="{% url 'predictions:prediction_home' %}?student={{ student.id }}&subject={{ row.subject.id }}" class="btn btn-outline btn-sm">Predict</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-state">No subjects found for this student's department, year, and semester.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Recent Attendance History</h3>
+      <a href="{% url 'attendance_home' %}?student={{ student.id }}" class="btn btn-outline btn-sm">Calendar View →</a>
+    </div>
+    {% if total_held %}
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <span class="badge badge-P">Present: {{ present_count }}</span>
+      <span class="badge badge-OD">OD: {{ od_count }}</span>
+      <span class="badge badge-A">Absent: {{ absent_count }}</span>
+      <span class="badge badge-L">Leave: {{ leave_count }}</span>
+    </div>
+    {% endif %}
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Student attendance log">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Remarks</th></tr></thead>
+        <tbody>
+          {% for rec in attendance_recent %}
+          <tr>
+            <td>{{ rec.date|date:"d M Y" }}</td>
+            <td>{% if rec.subject %}{{ rec.subject.subject_code }}{% else %}General{% endif %}</td>
+            <td><span class="badge badge-{{ rec.status }}">{{ rec.get_status_display }}</span></td>
+            <td>{{ rec.remarks|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="empty-state">No attendance records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>AI Predictions History</h3>
+    </div>
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Student AI prediction history">
+      <table class="data-table">
+        <thead><tr><th>Subject</th><th>Predicted</th><th>Risk</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+          {% for p in predictions_qs %}
+          <tr>
+            <td>{{ p.subject.subject_code }}</td>
+            <td><strong>{{ p.predicted_marks }}%</strong></td>
+            <td><span class="badge badge-{{ p.risk_level }}">{{ p.risk_level }}</span></td>
+            <td>{{ p.prediction_date|date:"d M Y" }}</td>
+            <td><a href="{% url 'predictions:prediction_detail' p.id %}" class="btn btn-outline btn-sm">View</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty-state">No predictions generated for this student yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<div
+  id="student-chart-config"
+  hidden
+  data-has-breakdown="{% if subject_breakdown %}true{% else %}false{% endif %}"
+  data-subject-labels="{{ chart_subject_labels }}"
+  data-internal="{{ chart_internal }}"
+  data-semester="{{ chart_semester }}"
+  data-has-assessments="{% if assessments_qs %}true{% else %}false{% endif %}"
+  data-assessment-labels="{{ assessment_labels }}"
+  data-assessment-scores="{{ assessment_scores }}"
+  data-total-held="{{ total_held|default:0 }}"
+  data-present="{{ present_count|default:0 }}"
+  data-od="{{ od_count|default:0 }}"
+  data-absent="{{ absent_count|default:0 }}"
+  data-leave="{{ leave_count|default:0 }}"
+></div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cfgEl = document.getElementById('student-chart-config');
+  if (!cfgEl || typeof Chart === 'undefined') return;
+  const ds = cfgEl.dataset;
+
+  if (ds.hasBreakdown === 'true') {
+    const marksCanvas = document.getElementById('studentMarksChart');
+    if (marksCanvas) {
+      new Chart(marksCanvas, {
+        type: 'bar',
+        data: {
+          labels: JSON.parse(ds.subjectLabels || '[]'),
+          datasets: [
+            { label: 'Internal', data: JSON.parse(ds.internal || '[]'), backgroundColor: '#3b5bfd', borderRadius: 6 },
+            { label: 'Semester', data: JSON.parse(ds.semester || '[]'), backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, max: 100 }
+          }
+        }
+      });
+    }
+  }
+
+  if (ds.hasAssessments === 'true') {
+    const trendCanvas = document.getElementById('studentTrendChart');
+    if (trendCanvas) {
+      new Chart(trendCanvas, {
+        type: 'line',
+        data: {
+          labels: JSON.parse(ds.assessmentLabels || '[]'),
+          datasets: [{
+            label: 'Assessment %',
+            data: JSON.parse(ds.assessmentScores || '[]'),
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79, 70, 229, 0.14)',
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } }
+        }
+      });
+    }
+  } else if (Number(ds.totalHeld) > 0) {
+    const attCanvas = document.getElementById('studentAttChart');
+    if (attCanvas) {
+      new Chart(attCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Present', 'On Duty', 'Absent', 'Leave'],
+          datasets: [{
+            data: [Number(ds.present) || 0, Number(ds.od) || 0, Number(ds.absent) || 0, Number(ds.leave) || 0],
+            backgroundColor: ['#10b981', '#3b5bfd', '#ef4444', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: { maintainAspectRatio: false, cutout: '65%' }
+      });
+    }
+  }
+});
+</script>
+{% endblock %}

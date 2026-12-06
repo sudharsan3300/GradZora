@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}ACADEMIC OVERVIEW / COMMAND CENTRE{% endblock %}
+{% block page_heading %}Performance Intelligence Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'attendance_bulk' %}" class="btn btn-primary btn-sm">＋ Take Attendance</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <h2>Welcome back, {{ request.user.get_full_name|default:request.user.username }}</h2>
+    <p>Monitor live student academic standing, 75% attendance compliance, explainable AI risk predictions, and automated reports in one workspace.</p>
+  </div>
+  <div class="hero-actions">
+    <a href="{% url 'campusmind:home' %}" class="btn btn-white">✨ CampusMind AI</a>
+    <a href="{% url 'attendance_bulk' %}" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">◷ Bulk Attendance</a>
+    <a href="{% url 'predictions:prediction_home' %}" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">⌁ AI Predictions</a>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Total Students <span class="kpi-ico">♙</span></div>
+    <div class="kpi-val">{{ total_students }}</div>
+    <div class="kpi-sub">Active student profiles</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Configured Subjects <span class="kpi-ico">▤</span></div>
+    <div class="kpi-val">{{ total_subjects }}</div>
+    <div class="kpi-sub">Across departments &amp; semesters</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Average Marks <span class="kpi-ico emerald">◈</span></div>
+    <div class="kpi-val">{{ average_marks|floatformat:1 }}%</div>
+    <div class="kpi-sub">{{ total_marks_records }} marks records</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Attendance Rate <span class="kpi-ico amber">◷</span></div>
+    <div class="kpi-val">{{ attendance_rate }}%</div>
+    <div class="kpi-sub">{{ low_attendance_total }} student(s) below 75%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">High Academic Risk <span class="kpi-ico rose">!</span></div>
+    <div class="kpi-val">{{ at_risk_count }}</div>
+    <div class="kpi-sub">Flagged by AI model</div>
+  </div>
+</section>
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Subject-wise Average Performance</h3>
+      <a href="{% url 'marks_list' %}" class="btn btn-outline btn-sm">View Marks →</a>
+    </div>
+    {% if has_subject_data %}
+      <div class="chart-box"><canvas id="subjectChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">Add marks records to visualize subject-wise analytics.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>AI Risk Distribution</h3>
+      <a href="{% url 'predictions:prediction_home' %}" class="btn btn-outline btn-sm">AI Studio →</a>
+    </div>
+    {% if has_risk_data %}
+      <div class="chart-box"><canvas id="riskChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">Generate AI predictions to see cohort risk distribution.</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Department Comparison (Marks vs Attendance)</h3>
+      <a href="{% url 'export_department_pdf' %}" class="btn btn-outline btn-sm">⇩ Dept PDF</a>
+    </div>
+    {% if has_dept_data %}
+      <div class="chart-box"><canvas id="deptChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">No department data available yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Quick Workflows</h3>
+    </div>
+    <div class="quick-grid">
+      <a class="quick-tile" href="{% url 'add_student' %}">
+        <span class="quick-tile-ico">＋</span>
+        <span><b>Add Student</b><small>Register new profile</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'add_marks' %}">
+        <span class="quick-tile-ico">✎</span>
+        <span><b>Enter Marks</b><small>Internal &amp; semester</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'attendance_bulk' %}">
+        <span class="quick-tile-ico">◷</span>
+        <span><b>Daily Register</b><small>Mark class attendance</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'predictions:prediction_home' %}">
+        <span class="quick-tile-ico">⌁</span>
+        <span><b>Run AI Forecast</b><small>Predict &amp; explain</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'career_guidance:studio' %}">
+        <span class="quick-tile-ico">✦</span>
+        <span><b>Career AI Studio</b><small>Careers &amp; courses</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'activities:list' %}?status=Pending">
+        <span class="quick-tile-ico">★</span>
+        <span><b>Verify Activities</b><small>{{ pending_activities|length }} pending review</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'placements:officer_portal' %}">
+        <span class="quick-tile-ico">💼</span>
+        <span><b>Placement Cell</b><small>{{ active_placements_count }} active drives</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'skills:hub' %}">
+        <span class="quick-tile-ico">❖</span>
+        <span><b>Skill Evaluations</b><small>Assess &amp; verify</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'reports_home' %}">
+        <span class="quick-tile-ico">⇩</span>
+        <span><b>Report Studio</b><small>PDF, Excel &amp; CSV</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'accounts:alerts_center' %}">
+        <span class="quick-tile-ico">⚠</span>
+        <span><b>Risk Alerts</b><small>Review notifications</small></span>
+      </a>
+    </div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Top Student Performers</h3>
+      <a href="{% url 'student_list' %}" class="btn btn-outline btn-sm">All Students →</a>
+    </div>
+    {% if top_students %}
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Top students">
+      <table class="data-table">
+        <thead>
+          <tr><th>Student</th><th>Register No.</th><th>Department</th><th>Average</th></tr>
+        </thead>
+        <tbody>
+          {% for s in top_students %}
+          <tr>
+            <td><a href="{% url 'student_detail' s.id %}" style="font-weight:700;">{{ s.name }}</a></td>
+            <td>{{ s.register_number }}</td>
+            <td>{{ s.department }}</td>
+            <td><strong>{{ s.average|floatformat:1 }}%</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No marks data recorded yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Attendance Shortage (&lt; 75%)</h3>
+      <span class="badge {% if low_attendance_total %}badge-red{% else %}badge-green{% endif %}">
+        {{ low_attendance_total }} shortage
+      </span>
+    </div>
+    {% if low_attendance %}
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="Low attendance alerts">
+      <table class="data-table">
+        <thead>
+          <tr><th>Student</th><th>Sessions</th><th>Attendance</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for item in low_attendance %}
+          <tr>
+            <td><a href="{% url 'student_detail' item.student.id %}" style="font-weight:700;">{{ item.student.name }}</a></td>
+            <td>{{ item.held }}</td>
+            <td><strong>{{ item.percentage }}%</strong></td>
+            <td><span class="badge badge-red">Below 75%</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No attendance shortages recorded.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Recent AI Performance Predictions</h3>
+    <a href="{% url 'predictions:prediction_home' %}" class="btn btn-outline btn-sm">Open AI Studio →</a>
+  </div>
+  {% if latest_predictions %}
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Recent AI predictions">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>Predicted Score</th>
+          <th>Attendance</th>
+          <th>Risk Level</th>
+          <th>Generated</th>
+          <th>Inspect</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in latest_predictions %}
+        <tr>
+          <td><a href="{% url 'student_detail' p.student.id %}" style="font-weight:700;">{{ p.student.name }}</a></td>
+          <td>{{ p.subject.subject_code }} — {{ p.subject.subject_name }}</td>
+          <td><strong>{{ p.predicted_marks }}%</strong></td>
+          <td>{% if p.attendance_percentage != None %}{{ p.attendance_percentage }}%{% else %}—{% endif %}</td>
+          <td><span class="badge badge-{{ p.risk_level }}">{{ p.risk_level }}</span></td>
+          <td>{{ p.prediction_date|date:"d M Y" }}</td>
+          <td><a href="{% url 'predictions:prediction_detail' p.id %}" class="btn btn-outline btn-sm">XAI Details</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">No AI predictions generated yet.</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<div
+  id="dashboard-chart-config"
+  hidden
+  data-has-subject="{% if has_subject_data %}true{% else %}false{% endif %}"
+  data-subject-labels="{{ subject_labels }}"
+  data-subject-averages="{{ subject_averages }}"
+  data-has-risk="{% if has_risk_data %}true{% else %}false{% endif %}"
+  data-risk-dist="{{ risk_dist_json }}"
+  data-has-dept="{% if has_dept_data %}true{% else %}false{% endif %}"
+  data-dept-labels="{{ dept_labels }}"
+  data-dept-avg-marks="{{ dept_avg_marks }}"
+  data-dept-att-rates="{{ dept_att_rates }}"
+></div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cfgEl = document.getElementById('dashboard-chart-config');
+  if (!cfgEl || typeof Chart === 'undefined') return;
+  const ds = cfgEl.dataset;
+
+  if (ds.hasSubject === 'true') {
+    const subjectCanvas = document.getElementById('subjectChart');
+    if (subjectCanvas) {
+      new Chart(subjectCanvas, {
+        type: 'bar',
+        data: {
+          labels: JSON.parse(ds.subjectLabels || '[]'),
+          datasets: [{
+            label: 'Average Marks',
+            data: JSON.parse(ds.subjectAverages || '[]'),
+            backgroundColor: 'rgba(59, 91, 253, 0.85)',
+            borderRadius: 8,
+            maxBarThickness: 40
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#eef2f6' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+  }
+
+  if (ds.hasRisk === 'true') {
+    const riskCanvas = document.getElementById('riskChart');
+    if (riskCanvas) {
+      new Chart(riskCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+          datasets: [{
+            data: JSON.parse(ds.riskDist || '[0,0,0]'),
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+  }
+
+  if (ds.hasDept === 'true') {
+    const deptCanvas = document.getElementById('deptChart');
+    if (deptCanvas) {
+      new Chart(deptCanvas, {
+        type: 'bar',
+        data: {
+          labels: JSON.parse(ds.deptLabels || '[]'),
+          datasets: [
+            {
+              label: 'Avg Marks %',
+              data: JSON.parse(ds.deptAvgMarks || '[]'),
+              backgroundColor: '#3b5bfd',
+              borderRadius: 6
+            },
+            {
+              label: 'Attendance %',
+              data: JSON.parse(ds.deptAttRates || '[]'),
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#eef2f6' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+  }
+});
+</script>
+{% endblock %}

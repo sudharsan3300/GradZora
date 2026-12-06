@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block title %}Smart Attendance{% endblock %}
+{% block eyebrow %}FEATURE 1 / SMART ATTENDANCE ANALYTICS{% endblock %}
+{% block page_heading %}Attendance Analytics &amp; Calendar{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'attendance_bulk' %}" class="btn btn-primary btn-sm">◷ Bulk Daily Register</a>
+<a href="{% url 'attendance_add' %}" class="btn btn-outline btn-sm">＋ Single Entry</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Entries on {{ selected_date|date:"d M" }} <span class="kpi-ico">◷</span></div>
+    <div class="kpi-val">{{ total }}</div>
+    <div class="kpi-sub">P: {{ counts.P }} · OD: {{ counts.OD }} · A: {{ counts.A }} · L: {{ counts.L }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Overall Attendance Rate <span class="kpi-ico emerald">◈</span></div>
+    <div class="kpi-val">{{ overall_rate }}%</div>
+    <div class="kpi-sub">Present + On Duty across filtered logs</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Present + OD Today <span class="kpi-ico">✓</span></div>
+    <div class="kpi-val">{{ counts.P|add:counts.OD }}</div>
+    <div class="kpi-sub">Absent: {{ counts.A }} · Leave: {{ counts.L }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Shortage Alerts (&lt;75%) <span class="kpi-ico {% if shortage_count %}rose{% else %}emerald{% endif %}">⚠</span></div>
+    <div class="kpi-val">{{ shortage_count }}</div>
+    <div class="kpi-sub">Automatic 75% threshold monitor</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Filter Attendance Analytics</h3>
+    <a href="{% url 'export_attendance_csv' %}" class="btn btn-outline btn-sm">⇩ Attendance CSV</a>
+  </div>
+  <form method="get" class="filter-bar">
+    <label for="f-date" style="font-weight:600; font-size:12.5px;">Date:</label>
+    <input id="f-date" type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <label for="f-month" style="font-weight:600; font-size:12.5px;">Calendar:</label>
+    <input id="f-month" type="month" name="month" value="{{ cal_month_value }}">
+    <select name="department">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <select name="subject">
+      <option value="">All Subjects</option>
+      <option value="general" {% if selected_subject == 'general' %}selected{% endif %}>General Session</option>
+      {% for sub in subjects %}
+        <option value="{{ sub.id }}" {% if selected_subject == sub.id|stringformat:"s" %}selected{% endif %}>{{ sub.subject_code }} — {{ sub.subject_name }}</option>
+      {% endfor %}
+    </select>
+    <select name="student">
+      <option value="">All Students</option>
+      {% for stu in all_students %}
+        <option value="{{ stu.id }}" {% if selected_student == stu.id|stringformat:"s" %}selected{% endif %}>{{ stu.register_number }} — {{ stu.name }}</option>
+      {% endfor %}
+    </select>
+    <label style="display:flex; align-items:center; gap:6px; font-size:13px;">
+      <input type="checkbox" name="shortage" value="1" {% if only_shortage %}checked{% endif %}>
+      Only &lt; 75%
+    </label>
+    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    <a href="{% url 'attendance_home' %}" class="btn btn-outline btn-sm">Reset</a>
+  </form>
+</section>
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Monthly Attendance Calendar &amp; Heatmap — {{ cal_month_label }}</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:11px;">
+        <span class="badge badge-green">≥90%</span>
+        <span class="badge badge-blue">75–89%</span>
+        <span class="badge badge-amber">50–74%</span>
+        <span class="badge badge-red">&lt;50%</span>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-head">Mon</div>
+      <div class="cal-head">Tue</div>
+      <div class="cal-head">Wed</div>
+      <div class="cal-head">Thu</div>
+      <div class="cal-head">Fri</div>
+      <div class="cal-head">Sat</div>
+      <div class="cal-head">Sun</div>
+      {% for week in calendar_weeks %}
+        {% for cell in week %}
+        <a href="?date={{ cell.date|date:'Y-m-d' }}&month={{ cal_month_value }}&department={{ selected_dept }}&subject={{ selected_subject }}&student={{ selected_student }}"
+           class="cal-day {% if not cell.in_month %}out{% endif %} {% if cell.is_selected %}selected{% endif %} {% if cell.heat_level != 'none' %}heat-{{ cell.heat_level }}{% endif %}"
+           title="{% if cell.stats %}P:{{ cell.stats.P }} OD:{{ cell.stats.OD }} A:{{ cell.stats.A }} L:{{ cell.stats.L }}{% else %}No entries{% endif %}">
+          <strong>{{ cell.day }}</strong>
+          {% if cell.pct != None %}
+            <span class="cal-pct">{{ cell.pct|floatformat:0 }}%</span>
+          {% else %}
+            <span style="font-size:10px; color:var(--muted);">—</span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Subject-wise Attendance %</h3>
+      <span class="badge badge-slate">75% Target</span>
+    </div>
+    {% if subject_stats %}
+      <div class="chart-box"><canvas id="subAttChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">Record subject-specific attendance to view subject attendance analytics.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Daily Register — {{ selected_date|date:"d M Y" }}</h3>
+    <a href="{% url 'attendance_bulk' %}?date={{ selected_date|date:'Y-m-d' }}" class="btn btn-outline btn-sm">Edit Bulk for Date</a>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Daily attendance register">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Register No.</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Remarks</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><a href="{% url 'student_detail' r.student_id %}" style="font-weight:700;">{{ r.student.name }}</a></td>
+          <td>{{ r.student.register_number }}</td>
+          <td>{% if r.subject %}{{ r.subject.subject_code }} — {{ r.subject.subject_name }}{% else %}General{% endif %}</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+          <td>{{ r.remarks|default:"—" }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'attendance_edit' r.id %}" class="btn btn-outline btn-sm">Edit</a>
+            {% if is_admin_role %}
+            <form method="post" action="{% url 'attendance_delete' r.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-rose btn-sm">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No attendance records on {{ selected_date|date:"d M Y" }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Student Attendance Summary &amp; 75% Threshold Compliance</h3>
+    <span style="font-size:12px; color:var(--muted);">Present &amp; On Duty (OD) count as attended</span>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Student attendance summary">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Held</th>
+          <th>Attended (P+OD)</th>
+          <th>Absent / Leave</th>
+          <th>Percentage</th>
+          <th>Status &amp; Actionable Guidance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in student_stats %}
+        <tr>
+          <td>
+            <a href="{% url 'student_detail' item.student.id %}" style="font-weight:700;">{{ item.student.name }}</a>
+            <div style="font-size:12px; color:var(--muted);">{{ item.student.register_number }} · {{ item.student.department }}</div>
+          </td>
+          <td>{{ item.held }}</td>
+          <td>{{ item.present }} ({{ item.p_only }}P + {{ item.od }}OD)</td>
+          <td>{{ item.absent }}A / {{ item.leave }}L</td>
+          <td>
+            {% if item.percentage != None %}
+              <strong>{{ item.percentage }}%</strong>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if item.shortage %}
+              <span class="badge badge-red">Shortage (&lt;75%)</span>
+              <span style="font-size:12px; color:var(--rose); margin-left:6px;">{{ item.guidance }}</span>
+            {% elif item.percentage != None %}
+              <span class="badge badge-green">Compliant</span>
+              <span style="font-size:12px; color:var(--muted); margin-left:6px;">{{ item.guidance }}</span>
+            {% else %}
+              <span style="color:var(--muted);">No data</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No students match the current filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if subject_stats %}
+<div
+  id="attendance-chart-config"
+  hidden
+  data-labels="{{ subject_chart_labels }}"
+  data-values="{{ subject_chart_values }}"
+></div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cfgEl = document.getElementById('attendance-chart-config');
+  const canvas = document.getElementById('subAttChart');
+  if (!cfgEl || !canvas || typeof Chart === 'undefined') return;
+  const labels = JSON.parse(cfgEl.dataset.labels || '[]');
+  const values = JSON.parse(cfgEl.dataset.values || '[]');
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Attendance %',
+        data: values,
+        backgroundColor: values.map(v => v < 75 ? '#ef4444' : '#10b981'),
+        borderRadius: 7,
+        maxBarThickness: 38
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100 },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

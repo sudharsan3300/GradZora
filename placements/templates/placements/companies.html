@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Partner Companies{% endblock %}
+{% block eyebrow %}PLACEMENT OFFICE{% endblock %}
+{% block page_heading %}Company Directory{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head"><h3>Registered Companies ({{ companies|length }})</h3></div>
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Companies">
+      <table class="data-table">
+        <thead><tr><th>Company</th><th>Industry</th><th>Location</th><th>Website</th></tr></thead>
+        <tbody>
+          {% for c in companies %}
+          <tr>
+            <td><strong>{{ c.name }}</strong></td>
+            <td>{{ c.industry }}</td>
+            <td>{{ c.location|default:"—" }}</td>
+            <td>{% if c.website %}<a href="{{ c.website }}" target="_blank" rel="noopener">Visit ↗</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="empty-state">No companies added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Add Partner Company</h3></div>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Company</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

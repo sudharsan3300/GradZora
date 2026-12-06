@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block eyebrow %}UNIFIED WORKSPACE · {{ primary_role_label|upper }}{% endblock %}
+{% block page_heading %}Welcome, {{ request.user.get_full_name|default:request.user.username }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'campusmind:home' %}" class="btn btn-primary btn-sm">✨ Ask CampusMind AI</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <h2>{{ hero_title }}</h2>
+    <p>{{ hero_subtitle }}</p>
+  </div>
+  <div class="hero-actions">
+    <a href="{% url 'campusmind:home' %}" class="btn btn-white">✨ Open CampusMind AI</a>
+    {% if primary_action_url %}
+    <a href="{{ primary_action_url }}" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">{{ primary_action_label }}</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="kpi-grid">
+  {% for kpi in kpis %}
+  <div class="kpi-card">
+    <div class="kpi-top">{{ kpi.label }} <span class="kpi-ico {{ kpi.tone|default:'' }}">{{ kpi.icon }}</span></div>
+    <div class="kpi-val">{{ kpi.value }}</div>
+    <div class="kpi-sub">{{ kpi.sub }}</div>
+  </div>
+  {% endfor %}
+</section>
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>{{ chart_title }}</h3>
+      <a href="{% url 'campusmind:home' %}" class="btn btn-outline btn-sm">Ask AI to Explain →</a>
+    </div>
+    {% if has_chart %}
+      <div class="chart-box"><canvas id="universalChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">{{ empty_chart_msg }}</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>CampusMind AI Quick Launch</h3>
+      <a href="{% url 'campusmind:home' %}" class="btn btn-primary btn-sm">Open Full Chat</a>
+    </div>
+    <p style="margin:0 0 12px; color:var(--muted); font-size:13px;">
+      Jump directly into any CampusMind AI mode grounded in your permitted records and institutional RAG knowledge base:
+    </p>
+    <div class="quick-grid">
+      <a class="quick-tile" href="{% url 'campusmind:home' %}?mode=academic">
+        <span class="quick-tile-ico">🎓</span>
+        <span><b>Academic Assistant</b><small>Marks, attendance &amp; doubts</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'campusmind:home' %}?mode=career">
+        <span class="quick-tile-ico">✦</span>
+        <span><b>Career Mentor</b><small>Skill gaps &amp; roadmaps</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'campusmind:home' %}?mode=placement">
+        <span class="quick-tile-ico">💼</span>
+        <span><b>Placement Coach</b><small>Mock interviews &amp; resume</small></span>
+      </a>
+      <a class="quick-tile" href="{% url 'notifications:center' %}">
+        <span class="quick-tile-ico">🔔</span>
+        <span><b>Inbox &amp; Alerts</b><small>Notifications &amp; compliance</small></span>
+      </a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if has_chart %}
+<script>
+const ctx = document.getElementById('universalChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [{
+        label: '{{ chart_dataset_label|escapejs }}',
+        data: {{ chart_values|safe }},
+        backgroundColor: '#3b5bfd',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

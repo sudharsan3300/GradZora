@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Delete Subject{% endblock %}
+{% block eyebrow %}ACADEMICS / DELETE{% endblock %}
+{% block page_heading %}Confirm Subject Deletion{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-inline-size:560px;">
+  <h3 style="margin-top:0;">Delete {{ subject.subject_code }} — {{ subject.subject_name }}?</h3>
+  <p style="color:var(--muted);">This deletes the subject and any linked marks, attendance, or predictions for it.</p>
+  <form method="post" style="display:flex; gap:10px; margin-top:16px;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-rose">Yes, Delete Subject</button>
+    <a href="{% url 'subject_list' %}" class="btn btn-outline">Cancel</a>
+  </form>
+</section>
+{% endblock %}

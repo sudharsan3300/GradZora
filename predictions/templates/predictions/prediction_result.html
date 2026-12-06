@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Prediction Report — {{ prediction.student.name }}{% endblock %}
+{% block eyebrow %}EXPLAINABLE AI REPORT{% endblock %}
+{% block page_heading %}Prediction Intelligence: {{ prediction.student.name }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'student_detail' prediction.student_id %}" class="btn btn-outline btn-sm">Student Profile</a>
+<button type="button" onclick="window.print()" class="btn btn-primary btn-sm no-print">Print Report</button>
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <div style="font-size:12px; letter-spacing:1.2px; text-transform:uppercase; opacity:.85;">
+      {{ prediction.student.register_number }} · {{ prediction.subject.subject_code }}
+    </div>
+    <h2 style="margin-top:4px;">{{ prediction.student.name }} — {{ prediction.subject.subject_name }}</h2>
+    <p>
+      Status: <strong>{{ prediction.performance_status }}</strong> · Risk Level: <strong>{{ prediction.risk_level }}</strong>
+      · Generated {{ prediction.prediction_date|date:"d M Y, h:i A" }}
+    </p>
+  </div>
+  <div style="text-align:center; background:rgba(255,255,255,0.14); padding:16px 26px; border-radius:14px;">
+    <div style="font-size:44px; font-weight:800; line-height:1;">{{ prediction.predicted_marks }}</div>
+    <div style="font-size:12px; opacity:.9; margin-top:4px;">Predicted Score / 100</div>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Internal Marks Used <span class="kpi-ico">✎</span></div>
+    <div class="kpi-val">{% if prediction.internal_marks_used != None %}{{ prediction.internal_marks_used }}{% else %}—{% endif %}</div>
+    <div class="kpi-sub">Predicted Semester: {% if prediction.predicted_semester_marks != None %}{{ prediction.predicted_semester_marks }}{% else %}—{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Attendance Signal <span class="kpi-ico {% if prediction.attendance_percentage != None and prediction.attendance_percentage < 75 %}rose{% else %}emerald{% endif %}">◷</span></div>
+    <div class="kpi-val">{% if prediction.attendance_percentage != None %}{{ prediction.attendance_percentage }}%{% else %}N/A{% endif %}</div>
+    <div class="kpi-sub">Assessment Avg: {% if prediction.assessment_percentage != None %}{{ prediction.assessment_percentage }}%{% else %}N/A{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Validation MAE / RMSE <span class="kpi-ico">◈</span></div>
+    <div class="kpi-val">{% if prediction.model_mae != None %}±{{ prediction.model_mae }}{% else %}—{% endif %}</div>
+    <div class="kpi-sub">RMSE: {{ prediction.model_rmse|default:"—" }} · R²: {{ prediction.model_r2|default:"—" }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Prior / Cohort Average <span class="kpi-ico">▤</span></div>
+    <div class="kpi-val">{{ prediction.average_marks }}%</div>
+    <div class="kpi-sub">Trained on {{ prediction.training_samples }} historical records</div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Explainable AI Feature Drivers (Mark Impact)</h3>
+    </div>
+    {% if contrib_items %}
+      <div class="chart-box"><canvas id="contribChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">Feature contribution breakdown unavailable for legacy prediction record.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel" style="border-left: 4px solid var(--primary);">
+    <div class="panel-head">
+      <h3>Explainable AI Recommendations</h3>
+      <span class="badge badge-{{ prediction.risk_level }}">{{ prediction.risk_level }} Risk</span>
+    </div>
+    {% if prediction.recommendations %}
+      <ul style="margin:0; padding-left:18px; display:grid; gap:10px; line-height:1.55;">
+        {% for rec in prediction.recommendations %}
+          <li>{{ rec }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="color:var(--ink-soft);">
+        Predicted performance category: <strong>{{ prediction.performance_status }}</strong>.
+      </p>
+    {% endif %}
+    {% if prediction.model_notes %}
+      <div style="margin-top:16px; padding:12px; background:var(--surface-alt); border-radius:10px; font-size:12.5px; color:var(--muted);">
+        <strong>Methodology &amp; Leakage Audit:</strong> {{ prediction.model_notes }}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel no-print">
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{% url 'predictions:prediction_home' %}" class="btn btn-primary">＋ New Prediction</a>
+    <a href="{% url 'student_detail' prediction.student_id %}" class="btn btn-outline">Open Student Profile</a>
+    <a href="{% url 'export_student_pdf' prediction.student_id %}" class="btn btn-outline">⇩ Download Student PDF</a>
+    <a href="{% url 'home' %}" class="btn btn-outline">Dashboard</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if contrib_items %}
+<div
+  id="contrib-chart-config"
+  hidden
+  data-labels="{{ contrib_labels_json }}"
+  data-values="{{ contrib_values_json }}"
+></div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cfgEl = document.getElementById('contrib-chart-config');
+  const canvas = document.getElementById('contribChart');
+  if (!cfgEl || !canvas || typeof Chart === 'undefined') return;
+  const labels = JSON.parse(cfgEl.dataset.labels || '[]');
+  const values = JSON.parse(cfgEl.dataset.values || '[]');
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Mark Impact (+/- pts)',
+        data: values,
+        backgroundColor: values.map(v => v >= 0 ? '#10b981' : '#ef4444'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

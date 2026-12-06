@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Placement Officer Portal{% endblock %}
+{% block eyebrow %}PLACEMENT CELL COMMAND CENTRE{% endblock %}
+{% block page_heading %}Placement Officer Portal{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'placements:add_internship' %}" class="btn btn-outline btn-sm">＋ Post Internship</a>
+<a href="{% url 'placements:add_job' %}" class="btn btn-primary btn-sm">＋ Post Job</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-top">Partner Companies</div><div class="kpi-val">{{ companies_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-top">Active Internships</div><div class="kpi-val">{{ active_internships_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-top">Active Jobs</div><div class="kpi-val">{{ active_jobs_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-top">Submitted Applications</div><div class="kpi-val">{{ applications_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-top">Offers Issued</div><div class="kpi-val">{{ offers_count }}</div></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Applicant Pipeline</h3>
+    <div style="display:flex; gap:8px;">
+      <a href="{% url 'placements:companies' %}" class="btn btn-outline btn-sm">Manage Companies</a>
+      <a href="{% url 'placements:readiness' %}" class="btn btn-outline btn-sm">Student Readiness →</a>
+    </div>
+  </div>
+  <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Applicant pipeline">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Opportunity</th>
+          <th>Status</th>
+          <th>Interviews</th>
+          <th>Manage</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td>
+            <a href="{% url 'student_detail' app.student_id %}" style="font-weight:700;">{{ app.student.name }}</a>
+            <div style="font-size:12px; color:var(--muted);">{{ app.student.register_number }} · {{ app.student.department }}</div>
+          </td>
+          <td>{{ app.opportunity_title }}</td>
+          <td><span class="badge badge-{{ app.status }}">{{ app.status }}</span></td>
+          <td>{{ app.interviews.count }} round(s)</td>
+          <td><a href="{% url 'placements:manage_application' app.id %}" class="btn btn-primary btn-sm">Review / Schedule →</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-state">No student applications submitted yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Posted Internships</h3>
+      <a href="{% url 'placements:add_internship' %}" class="btn btn-outline btn-sm">＋ Add</a>
+    </div>
+    {% for i in internships %}
+      <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+        <div>
+          <strong>{{ i.role }}</strong> — {{ i.company.name }}
+          <div style="font-size:12px; color:var(--muted);">Deadline: {{ i.deadline|date:"d M Y" }}</div>
+        </div>
+        {% if i.is_expired %}<span class="badge badge-Expired">Expired</span>{% else %}<span class="badge badge-green">Active</span>{% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state">No internships posted.</div>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Posted Job Opportunities</h3>
+      <a href="{% url 'placements:add_job' %}" class="btn btn-outline btn-sm">＋ Add</a>
+    </div>
+    {% for j in jobs %}
+      <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+        <div>
+          <strong>{{ j.job_role }}</strong> — {{ j.company.name }} ({{ j.package }})
+          <div style="font-size:12px; color:var(--muted);">Deadline: {{ j.deadline|date:"d M Y" }}</div>
+        </div>
+        {% if j.is_expired %}<span class="badge badge-Expired">Expired</span>{% else %}<span class="badge badge-green">Active</span>{% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state">No job opportunities posted.</div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

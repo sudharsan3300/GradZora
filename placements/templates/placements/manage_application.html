@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Manage Application{% endblock %}
+{% block eyebrow %}PLACEMENT WORKFLOW{% endblock %}
+{% block page_heading %}{{ app.student.name }} · {{ app.opportunity_title }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'placements:officer_portal' %}" class="btn btn-outline btn-sm">← Placement Console</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Application Status &amp; Student Profile</h3>
+      <span class="badge badge-{{ app.status }}">{{ app.status }}</span>
+    </div>
+    <p>
+      <strong>Student:</strong> <a href="{% url 'student_detail' app.student_id %}">{{ app.student.name }} ({{ app.student.register_number }})</a><br>
+      <strong>Department:</strong> {{ app.student.department }} · Yr {{ app.student.year }} / Sem {{ app.student.semester }}<br>
+      <strong>Cover Note:</strong> {{ app.cover_note|default:"No cover note submitted." }}
+    </p>
+
+    <form method="post" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_status">
+      <div class="form-field" style="margin:0; min-inline-size:200px;">
+        <label for="status_sel">Transition Status</label>
+        <select id="status_sel" name="status">
+          {% for k, lbl in status_choices %}
+            <option value="{{ k }}" {% if app.status == k %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+    </form>
+
+    <h4 style="margin:22px 0 10px;">Interview Rounds</h4>
+    {% for iv in interviews %}
+      <div style="padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>{{ iv.round }}</strong>
+          <span class="badge badge-{{ iv.result }}">{{ iv.result }}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">{{ iv.date|date:"d M Y, h:i A" }} · {{ iv.mode }}</div>
+        {% if iv.feedback %}<p style="margin:4px 0 0; font-size:12.5px;">{{ iv.feedback }}</p>{% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state" style="padding:14px;">No interview rounds scheduled yet.</div>
+    {% endfor %}
+  </section>
+
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h3>Schedule / Record Interview Round</h3></div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="schedule_interview">
+        {% for field in interview_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Save Interview</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h3>Issue Placement Offer</h3></div>
+      {% if offer %}
+        <div class="flash success">Offer issued: {{ offer.offer_type }} — {{ offer.role_title }} ({{ offer.status }})</div>
+      {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="issue_offer">
+        {% for field in offer_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-emerald btn-sm" style="width:100%;">Issue Offer &amp; Mark Selected</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

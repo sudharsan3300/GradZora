@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Student Portal{% endblock %}
+{% block eyebrow %}STUDENT PORTAL / PERSONAL COMMAND CENTRE{% endblock %}
+{% block page_heading %}Welcome, {{ student.name }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'career_guidance:studio' %}" class="btn btn-primary btn-sm">✦ AI Career Recommendations</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+  <div>
+    <h2>{{ student.name }} · {{ student.register_number }}</h2>
+    <p>{{ student.department }} · Year {{ student.year }} · Semester {{ student.semester }} · Section {{ student.section }}</p>
+  </div>
+  <div class="hero-actions">
+    <a href="{% url 'campusmind:home' %}" class="btn btn-white">✨ Ask CampusMind AI</a>
+    <a href="{% url 'activities:submit' %}" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">＋ Submit Activity</a>
+    <a href="{% url 'learning:roadmap_home' %}" class="btn btn-outline" style="color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.12);">➔ Learning Roadmap</a>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top">Academic Average <span class="kpi-ico emerald">◈</span></div>
+    <div class="kpi-val">{% if avg_marks != None %}{{ avg_marks }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{{ marks_qs|length }} subject(s) recorded</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Attendance Rate <span class="kpi-ico amber">◷</span></div>
+    <div class="kpi-val">{% if att_pct != None %}{{ att_pct }}%{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{{ att_attended }}/{{ att_held }} sessions attended</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Verified Skills <span class="kpi-ico">❖</span></div>
+    <div class="kpi-val">{{ verified_skills_count }}</div>
+    <div class="kpi-sub">{{ total_skills_count }} total skill(s) in profile</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Portfolio Assets <span class="kpi-ico emerald">★</span></div>
+    <div class="kpi-val">{{ projects_count|add:certs_count|add:achievements_count }}</div>
+    <div class="kpi-sub">{{ projects_count }} projects · {{ certs_count }} certs · {{ achievements_count }} awards</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top">Placement Tracker <span class="kpi-ico">💼</span></div>
+    <div class="kpi-val">{{ active_apps|length }}</div>
+    <div class="kpi-sub">Active applications</div>
+  </div>
+</section>
+
+{% if alerts %}
+<section class="panel" style="border-inline-start: 4px solid var(--rose);">
+  <div class="panel-head">
+    <h3>Active Academic &amp; Attendance Alerts</h3>
+    <a href="{% url 'accounts:alerts_center' %}" class="btn btn-outline btn-sm">View Alerts</a>
+  </div>
+  {% for al in alerts %}
+    <div class="flash {% if al.severity == 'CRITICAL' %}error{% else %}warning{% endif %}" style="margin-bottom:8px;">
+      <strong>{{ al.title }}</strong> — {{ al.message }}
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>AI Career &amp; Course Highlights</h3>
+      <a href="{% url 'career_guidance:studio' %}" class="btn btn-primary btn-sm">Open Career Studio →</a>
+    </div>
+    {% if top_career_items %}
+      <div style="display:grid; gap:12px;">
+        {% for item in top_career_items %}
+        <div class="rec-card primary">
+          <div class="rec-head">
+            <div>
+              <strong>{{ item.career.name }}</strong>
+              <div style="font-size:12px; color:var(--muted);">{{ item.career.domain }} · {{ item.career.demand_outlook }}</div>
+            </div>
+            <span class="score-pill">{{ item.match_score }}% match est.</span>
+          </div>
+          <p style="margin:0; font-size:13px; color:var(--ink-soft);">{{ item.explanation }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p style="margin:0 0 12px;">Generate your AI-Based Personalised Career &amp; Course Recommendations based on your skills, marks, and interests.</p>
+        <a href="{% url 'career_guidance:studio' %}" class="btn btn-primary btn-sm">Run AI Career Match</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Active Learning Roadmap</h3>
+      <a href="{% url 'learning:roadmap_home' %}" class="btn btn-outline btn-sm">Full Roadmap →</a>
+    </div>
+    {% if active_roadmap %}
+      <div style="margin-bottom: 12px;">
+        <strong>{{ active_roadmap.title }}</strong>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin: 6px 0 4px;">
+          <span>Overall Progress</span>
+          <span><strong>{{ active_roadmap.completion_percentage }}%</strong></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" data-progress="{{ active_roadmap.completion_percentage }}"></div></div>
+      </div>
+      {% for g in active_roadmap.goals.all|slice:":5" %}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+          <span style="font-size:13px;">{{ g.step_order }}. {{ g.goal }}</span>
+          <span class="badge {% if g.status == 'Completed' %}badge-Completed{% elif g.status == 'In Progress' %}badge-InProgress{% else %}badge-slate{% endif %}">{{ g.status }}</span>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <p style="margin:0 0 12px;">No active roadmap yet. Choose a career goal to build a step-by-step plan.</p>
+        <a href="{% url 'learning:roadmap_home' %}" class="btn btn-outline btn-sm">Create Roadmap</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Academic Marks Overview</h3>
+      <a href="{% url 'student_detail' student.id %}" class="btn btn-outline btn-sm">Full Academic Profile →</a>
+    </div>
+    {% if marks_qs %}
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Student marks">
+      <table class="data-table">
+        <thead><tr><th>Subject</th><th>Internal</th><th>Semester</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for m in marks_qs %}
+          <tr>
+            <td><strong>{{ m.subject.subject_code }}</strong> — {{ m.subject.subject_name }}</td>
+            <td>{{ m.internal_marks }}</td>
+            <td>{{ m.semester_marks }}</td>
+            <td><strong>{{ m.total_marks }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No marks recorded yet.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Recent Activity Submissions &amp; Placements</h3>
+      <a href="{% url 'activities:list' %}" class="btn btn-outline btn-sm">All Activities →</a>
+    </div>
+    {% for act in activities %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+        <div>
+          <a href="{% url 'activities:detail' act.id %}" style="font-weight:700;">{{ act.title }}</a>
+          <div style="font-size:12px; color:var(--muted);">{{ act.category.name }} · {{ act.date|date:"d M Y" }}</div>
+        </div>
+        <span class="badge badge-{{ act.status }}">{{ act.status }}</span>
+      </div>
+    {% empty %}
+      <div class="empty-state">No activities submitted yet. Upload certificates to verify your skills!</div>
+    {% endfor %}
+
+    {% if active_apps %}
+      <h4 style="margin:16px 0 8px;">Recent Placement Applications</h4>
+      {% for app in active_apps %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
+        <span style="font-size:13px;">{{ app.opportunity_title }}</span>
+        <span class="badge badge-{{ app.status }}">{{ app.status }}</span>
+      </div>
+      {% endfor %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
