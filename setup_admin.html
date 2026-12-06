@@ -1,0 +1,33 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Initial Admin Setup | GradZora</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body style="display:grid; place-items:center; min-block-size:100dvh; padding:24px;">
+  <main class="panel" style="inline-size:min(480px, 100%); padding:30px;">
+    <div class="page-eyebrow">FIRST-TIME SYSTEM SETUP</div>
+    <h1 style="margin:4px 0 8px; font-size:22px;">Create Administrator Account</h1>
+    <p style="color:var(--muted); margin:0 0 20px;">
+      This one-time setup creates the main Administrator account. Once created, you can add Faculty accounts from the portal.
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Create Admin &amp; Sign In</button>
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline">Back</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

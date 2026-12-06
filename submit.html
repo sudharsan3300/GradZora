@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Submit Activity{% endblock %}
+{% block eyebrow %}ACTIVITIES &amp; EVIDENCE{% endblock %}
+{% block page_heading %}Submit Activity for Faculty Verification{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-inline-size: 760px;">
+  <div class="panel-head">
+    <h3>Activity Details &amp; Certificate Evidence</h3>
+    <a href="{% url 'activities:list' %}" class="btn btn-outline btn-sm">← Back to Activities</a>
+  </div>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if can_pick_student %}
+    <div class="form-field">
+      <label for="id_student_id">Student</label>
+      <select name="student_id" id="id_student_id" required>
+        {% for s in accessible_students %}
+          <option value="{{ s.id }}" {% if own_student and own_student.id == s.id %}selected{% endif %}>{{ s.register_number }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary">Submit Activity for Verification</button>
+  </form>
+</section>
+{% endblock %}

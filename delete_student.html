@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Delete Student{% endblock %}
+{% block eyebrow %}STUDENTS / DELETE{% endblock %}
+{% block page_heading %}Confirm Student Removal{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-inline-size:560px;">
+  <h3 style="margin-top:0;">Delete {{ student.name }} ({{ student.register_number }})?</h3>
+  <p style="color:var(--muted);">This permanently deletes the student and associated marks, attendance, and prediction records.</p>
+  <form method="post" style="display:flex; gap:10px; margin-top:16px;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-rose">Yes, Delete Student</button>
+    <a href="{% url 'student_list' %}" class="btn btn-outline">Cancel</a>
+  </form>
+</section>
+{% endblock %}

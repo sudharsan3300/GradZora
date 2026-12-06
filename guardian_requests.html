@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Guardian Link Governance{% endblock %}
+{% block eyebrow %}IDENTITY &amp; PRIVACY GOVERNANCE{% endblock %}
+{% block page_heading %}Parent / Guardian Links{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Authorised Guardian Links ({{ links|length }})</h3>
+    </div>
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Guardian link requests">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Parent / Guardian</th>
+            <th>Student Ward</th>
+            <th>Relationship</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for link in links %}
+          <tr>
+            <td>
+              <strong>{{ link.parent.user.get_full_name|default:link.parent.user.username }}</strong>
+              <div style="font-size:12px; color:var(--muted);">{{ link.parent.phone|default:"No phone" }} · {{ link.parent.user.email }}</div>
+            </td>
+            <td>
+              <a href="{% url 'student_detail' link.student_id %}" style="font-weight:700;">{{ link.student.name }}</a>
+              <div style="font-size:12px; color:var(--muted);">{{ link.student.register_number }} · {{ link.student.department }}</div>
+            </td>
+            <td>{{ link.relationship }}</td>
+            <td>
+              {% if link.verified %}
+                <span class="badge badge-green">Verified</span>
+              {% else %}
+                <span class="badge badge-amber">Pending Review</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="{% url 'parents:verify_guardian' link.id %}" style="display:inline-flex; gap:6px;">
+                {% csrf_token %}
+                {% if not link.verified %}
+                  <input type="hidden" name="decision" value="approve">
+                  <button type="submit" class="btn btn-emerald btn-sm">Verify Link</button>
+                {% else %}
+                  <input type="hidden" name="decision" value="revoke">
+                  <button type="submit" class="btn btn-outline btn-sm">Revoke</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty-state">No parent/guardian link requests yet. Use the form on the right to add a parent and link a student.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Add Parent &amp; Link Student</h3>
+    </div>
+
+    <div data-tabs>
+      <div role="tablist" class="tab-list" aria-label="Guardian link mode">
+        <button type="button" role="tab" id="tab-new-parent" class="tab-btn" aria-selected="true">
+          + New Parent &amp; Link
+        </button>
+        <button type="button" role="tab" id="tab-existing-parent" class="tab-btn" aria-selected="false">
+          Link Existing Parent
+        </button>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-new-parent" tabindex="0">
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+            Creates a new Parent / Guardian login account and links them directly to the selected student.
+          </p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_parent_link">
+            {% for field in create_form %}
+              <div class="form-field">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    {{ field }} <span>{{ field.label }}</span>
+                  </label>
+                {% else %}
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+                {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Parent &amp; Link Student</button>
+          </form>
+        </div>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-existing-parent" hidden="until-found">
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+            Connect an already registered Parent / Guardian to a selected student ward.
+          </p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="link_existing_parent">
+            {% for field in link_existing_form %}
+              <div class="form-field">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    {{ field }} <span>{{ field.label }}</span>
+                  </label>
+                {% else %}
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+                {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-emerald" style="width:100%;">Link Parent to Student</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

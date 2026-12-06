@@ -1,0 +1,131 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account | GradZora</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    .reg-shell {
+      min-block-size: 100dvh;
+      background: linear-gradient(155deg, #0b132b 0%, #1e293b 100%);
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+    .reg-card {
+      inline-size: min(640px, 100%);
+      background: #fff;
+      border-radius: 18px;
+      padding: 28px 32px;
+      box-shadow: var(--shadow-md);
+    }
+  </style>
+</head>
+<body>
+<div class="reg-shell">
+  <main class="reg-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <div class="page-eyebrow">SELF-SERVICE REGISTRATION</div>
+        <h1 style="margin: 2px 0 0; font-size: 22px;">Create Your GradZora Account</h1>
+      </div>
+      <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">← Back to Sign In</a>
+    </div>
+
+    {% if messages %}
+    <div class="flash-stack">
+      {% for message in messages %}
+        <div class="flash {{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div data-tabs>
+      <div role="tablist" class="tab-list" aria-label="Account role">
+        <button type="button" role="tab" id="tab-student" class="tab-btn" aria-selected="{% if active_tab == 'student' %}true{% else %}false{% endif %}">
+          Student Account
+        </button>
+        <button type="button" role="tab" id="tab-parent" class="tab-btn" aria-selected="{% if active_tab == 'parent' %}true{% else %}false{% endif %}">
+          Parent / Guardian Account
+        </button>
+        <button type="button" role="tab" id="tab-staff" class="tab-btn" aria-selected="{% if active_tab == 'staff' %}true{% else %}false{% endif %}">
+          Faculty / Placement Account
+        </button>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-student" {% if active_tab != 'student' %}hidden="until-found"{% else %}tabindex="0"{% endif %}>
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 14px; color: var(--muted); font-size: 13px;">
+            If your institution already added your Register Number, entering it here automatically links your existing academic records.
+          </p>
+          <form method="post" action="{% url 'accounts:register' %}">
+            {% csrf_token %}
+            <input type="hidden" name="reg_role" value="student">
+            <div class="form-grid">
+              {% for field in student_form %}
+              <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+                {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Student Account</button>
+          </form>
+        </div>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-parent" {% if active_tab != 'parent' %}hidden="until-found"{% else %}tabindex="0"{% endif %}>
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 14px; color: var(--muted); font-size: 13px;">
+            Link one or more wards using their Register Number. Faculty or Admin verification protects student privacy before records appear.
+          </p>
+          <form method="post" action="{% url 'accounts:register' %}">
+            {% csrf_token %}
+            <input type="hidden" name="reg_role" value="parent">
+            <div class="form-grid">
+              {% for field in parent_form %}
+              <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+                {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Parent / Guardian Account</button>
+          </form>
+        </div>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-staff" {% if active_tab != 'staff' %}hidden="until-found"{% else %}tabindex="0"{% endif %}>
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 14px; color: var(--muted); font-size: 13px;">
+            Create a Faculty / Mentor or Placement Officer account with instant access to the Dashboard and CampusMind AI.
+          </p>
+          <form method="post" action="{% url 'accounts:register' %}">
+            {% csrf_token %}
+            <input type="hidden" name="reg_role" value="staff">
+            <div class="form-grid">
+              {% for field in staff_form %}
+              <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+                {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Faculty / Placement Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

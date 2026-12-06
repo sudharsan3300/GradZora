@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Student Placement Readiness{% endblock %}
+{% block eyebrow %}PLACEMENT DIRECTORY{% endblock %}
+{% block page_heading %}Student Skills &amp; Readiness Directory{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <select name="department">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <select name="skill">
+      <option value="">Filter by Verified Skill</option>
+      {% for sk in skills %}
+        <option value="{{ sk.id }}" {% if selected_skill == sk.id|stringformat:'s' %}selected{% endif %}>{{ sk.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{% url 'placements:readiness' %}" class="btn btn-outline btn-sm">Reset</a>
+  </form>
+
+  <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Student placement readiness">
+    <table class="data-table">
+      <thead><tr><th>Student</th><th>Department</th><th>Academic Avg</th><th>Verified Skills</th><th>Accepted Offers</th><th>Portfolio</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.student.name }}</strong><div style="font-size:12px; color:var(--muted);">{{ row.student.register_number }}</div></td>
+          <td>{{ row.student.department }} (Y{{ row.student.year }})</td>
+          <td>{% if row.avg_marks != None %}{{ row.avg_marks }}%{% else %}—{% endif %}</td>
+          <td>
+            <div class="skill-chip-row">
+              {% for vs in row.verified_skills %}
+                <span class="badge badge-verified-evidence">{{ vs.skill.name }}</span>
+              {% empty %}—{% endfor %}
+            </div>
+          </td>
+          <td>{{ row.offers_count }}</td>
+          <td><a href="{% url 'portfolio:student_view' row.student.id %}" class="btn btn-outline btn-sm">View Portfolio</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No students matched the selected criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

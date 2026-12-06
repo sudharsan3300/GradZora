@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}My Applications & Offers{% endblock %}
+{% block eyebrow %}PLACEMENT TRACKER{% endblock %}
+{% block page_heading %}My Applications, Interviews &amp; Offers{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'placements:board' %}" class="btn btn-primary btn-sm">Browse Opportunities →</a>
+{% endblock %}
+
+{% block content %}
+{% if offers %}
+<section class="panel" style="border-inline-start: 4px solid var(--emerald);">
+  <div class="panel-head"><h3>Placement Offers ({{ offers|length }})</h3></div>
+  {% for off in offers %}
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+    <div>
+      <strong>{{ off.company.name }} — {{ off.role_title }}</strong>
+      <div style="font-size:12.5px; color:var(--muted);">{{ off.offer_type }} · {{ off.package_details }} · Offered {{ off.offer_date|date:"d M Y" }}</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span class="badge badge-{{ off.status }}">{{ off.status }}</span>
+      {% if off.status == 'Issued' %}
+      <form method="post" action="{% url 'placements:respond_offer' off.id %}" style="display:flex; gap:6px;">
+        {% csrf_token %}
+        <button type="submit" name="decision" value="Accepted" class="btn btn-emerald btn-sm">Accept Offer</button>
+        <button type="submit" name="decision" value="Declined" class="btn btn-outline btn-sm">Decline</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head"><h3>Application Pipeline</h3></div>
+  <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="My placement applications">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Opportunity</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Interviews</th>
+          <th>Updated</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td><strong>{{ app.opportunity_title }}</strong></td>
+          <td>{% if app.internship %}Internship{% else %}Full-Time Job{% endif %}</td>
+          <td><span class="badge badge-{{ app.status }}">{{ app.status }}</span></td>
+          <td>
+            {% for iv in app.interviews.all %}
+              <div style="font-size:12px;">{{ iv.round }} ({{ iv.date|date:"d M H:i" }}) — <strong>{{ iv.result }}</strong></div>
+            {% empty %}—{% endfor %}
+          </td>
+          <td>{{ app.updated_at|date:"d M Y" }}</td>
+          <td>
+            {% if app.status in 'Saved,Applied,Shortlisted,Interview' %}
+            <form method="post" action="{% url 'placements:apply' %}">
+              {% csrf_token %}
+              <input type="hidden" name="kind" value="{% if app.internship %}internship{% else %}job{% endif %}">
+              <input type="hidden" name="opportunity_id" value="{% if app.internship %}{{ app.internship_id }}{% else %}{{ app.job_opportunity_id }}{% endif %}">
+              {% if app.status == 'Saved' %}
+                <button type="submit" name="action" value="apply" class="btn btn-primary btn-sm">Apply</button>
+              {% else %}
+                <button type="submit" name="action" value="withdraw" class="btn btn-outline btn-sm">Withdraw</button>
+              {% endif %}
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">You have not saved or applied to any opportunities yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

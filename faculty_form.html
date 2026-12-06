@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Account{% else %}Create User Account{% endif %}{% endblock %}
+{% block eyebrow %}USER &amp; ROLE MANAGEMENT{% endblock %}
+{% block page_heading %}{% if is_edit %}Edit Account: {{ target_profile.user.username }}{% else %}Provision New User Account{% endif %}{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-inline-size: 760px;">
+  <div class="panel-head">
+    <h3>{% if is_edit %}Update Account Details &amp; Permissions{% else %}Create User in Any Role Group{% endif %}</h3>
+    <a href="{% url 'accounts:faculty_list' %}" class="btn btn-outline btn-sm">← Back to Users</a>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div style="display:flex; gap:10px; margin-top:10px;">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Account{% endif %}</button>
+      <a href="{% url 'accounts:faculty_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

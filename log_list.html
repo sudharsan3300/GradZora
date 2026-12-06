@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Audit Trail{% endblock %}
+{% block eyebrow %}SECURITY &amp; COMPLIANCE{% endblock %}
+{% block page_heading %}System Audit Log{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <input type="search" name="search" value="{{ query }}" placeholder="Search user, affected record, details...">
+    <select name="action">
+      <option value="">All Actions</option>
+      {% for act in distinct_actions %}
+        <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{% url 'audit:log_list' %}" class="btn btn-outline btn-sm">Reset</a>
+  </form>
+
+  <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Audit trail">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Model</th>
+          <th>Affected Record</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.timestamp|date:"d M Y, h:i A" }}</td>
+          <td>{{ log.user.username|default:"System" }}</td>
+          <td><span class="badge badge-blue">{{ log.action }}</span></td>
+          <td>{{ log.model_name|default:"—" }}</td>
+          <td>
+            <strong>{{ log.affected_record }}</strong>
+            {% if log.details %}<div style="font-size:11.5px; color:var(--muted);">{{ log.details|truncatechars:80 }}</div>{% endif %}
+          </td>
+          <td>{{ log.ip_address|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No audit entries recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

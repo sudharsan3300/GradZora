@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Student Component Marks{% endblock %}
+{% block eyebrow %}ASSESSMENTS / COMPONENT SCORES{% endblock %}
+{% block page_heading %}Student Component Marks{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_component_marks' %}" class="btn btn-primary btn-sm">＋ Enter Component Marks</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Recorded Component Scores</h3>
+    <div style="display:flex; gap:8px;">
+      <a href="{% url 'component_list' %}" class="btn btn-outline btn-sm">Components</a>
+      <a href="{% url 'marks_list' %}" class="btn btn-outline btn-sm">Marks</a>
+    </div>
+  </div>
+  <search>
+    <form method="get" class="filter-bar">
+      <input type="search" name="search" placeholder="Search student or component..." value="{{ query }}" style="min-inline-size:250px;">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      <a href="{% url 'component_marks_list' %}" class="btn btn-outline btn-sm">Reset</a>
+    </form>
+  </search>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Student component marks table">
+    <table class="data-table">
+      <thead><tr><th>Student</th><th>Subject</th><th>Component</th><th>Obtained</th><th>Maximum</th></tr></thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td><a href="{% url 'student_detail' record.student_id %}" style="font-weight:700;">{{ record.student.name }}</a></td>
+          <td>{{ record.component.pattern.subject.subject_name }}</td>
+          <td>{{ record.component.component_name }}</td>
+          <td><strong>{{ record.marks_obtained }}</strong></td>
+          <td>{{ record.component.maximum_marks }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-state">No student component marks found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

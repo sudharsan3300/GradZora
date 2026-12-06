@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Report Studio{% endblock %}
+{% block eyebrow %}FEATURE 4 / SMART REPORT GENERATION{% endblock %}
+{% block page_heading %}Automated Reports &amp; Exports{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Filter Report Scope</h3>
+    <span class="badge badge-blue">{{ student_count }} students · {{ marks_count }} marks · {{ attendance_count }} attendance · {{ prediction_count }} predictions</span>
+  </div>
+  <form method="get" class="filter-bar">
+    <select name="department">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d }}" {% if filters.department == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+    <select name="year">
+      <option value="">All Years</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if filters.year == y|stringformat:"s" %}selected{% endif %}>Year {{ y }}</option>
+      {% endfor %}
+    </select>
+    <select name="semester">
+      <option value="">All Semesters</option>
+      {% for s in semesters %}
+        <option value="{{ s }}" {% if filters.semester == s|stringformat:"s" %}selected{% endif %}>Semester {{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Apply Scope</button>
+    <a href="{% url 'reports_home' %}" class="btn btn-outline btn-sm">Reset</a>
+  </form>
+</section>
+
+{% with qs=request.GET.urlencode %}
+<div class="grid-3">
+  <section class="panel">
+    <h3 style="margin-top:0;">Department Performance PDF</h3>
+    <p style="color:var(--muted); min-block-size:48px;">
+      Executive summary with department average marks, attendance compliance, shortage counts, and subject rankings.
+    </p>
+    <a href="{% url 'export_department_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-primary" style="width:100%;">⇩ Download Department PDF</a>
+  </section>
+
+  <section class="panel">
+    <h3 style="margin-top:0;">Multi-Sheet Excel Workbook</h3>
+    <p style="color:var(--muted); min-block-size:48px;">
+      Styled 4-sheet Excel file (<code>.xlsx</code>): Marks Summary, Attendance Analytics, AI Predictions, and Department Summary.
+    </p>
+    <a href="{% url 'export_students_xlsx' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-emerald" style="width:100%;">⇩ Download Excel (.xlsx)</a>
+  </section>
+
+  <section class="panel">
+    <h3 style="margin-top:0;">Student Marks PDF</h3>
+    <p style="color:var(--muted); min-block-size:48px;">
+      Landscape printable ReportLab table of internal, semester, and total marks for the selected cohort.
+    </p>
+    <a href="{% url 'export_students_pdf' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline" style="width:100%;">⇩ Download Marks PDF</a>
+  </section>
+</div>
+
+<div class="grid-3">
+  <section class="panel">
+    <h3 style="margin-top:0;">Marks &amp; Performance CSV</h3>
+    <p style="color:var(--muted);">Raw marks export compatible with Excel, Google Sheets, and analytics scripts.</p>
+    <a href="{% url 'export_students_csv' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline" style="width:100%;">⇩ Export Marks CSV</a>
+  </section>
+
+  <section class="panel">
+    <h3 style="margin-top:0;">Attendance Register CSV</h3>
+    <p style="color:var(--muted);">Complete daily attendance log with Present, Absent, OD, Leave, and remarks.</p>
+    <a href="{% url 'export_attendance_csv' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline" style="width:100%;">⇩ Export Attendance CSV</a>
+  </section>
+
+  <section class="panel">
+    <h3 style="margin-top:0;">AI Predictions CSV</h3>
+    <p style="color:var(--muted);">Forecasted scores, risk levels, MAE, RMSE, and attendance signals.</p>
+    <a href="{% url 'export_predictions_csv' %}{% if qs %}?{{ qs }}{% endif %}" class="btn btn-outline" style="width:100%;">⇩ Export AI Predictions CSV</a>
+  </section>
+</div>
+{% endwith %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h3>Individual Student Comprehensive PDF Reports</h3>
+    <span style="color:var(--muted); font-size:12.5px;">Includes profile, subject marks, 75% attendance status &amp; AI recommendations</span>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Individual student reports">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Register No.</th>
+          <th>Student Name</th>
+          <th>Department</th>
+          <th>Yr / Sem</th>
+          <th>Profile</th>
+          <th>PDF Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for stu in students_list %}
+        <tr>
+          <td><strong>{{ stu.register_number }}</strong></td>
+          <td>{{ stu.name }}</td>
+          <td>{{ stu.department }}</td>
+          <td>Y{{ stu.year }} / S{{ stu.semester }} ({{ stu.section }})</td>
+          <td><a href="{% url 'student_detail' stu.id %}" class="btn btn-outline btn-sm">Open Profile</a></td>
+          <td><a href="{% url 'export_student_pdf' stu.id %}" class="btn btn-primary btn-sm">⇩ Student PDF</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No students match the selected filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

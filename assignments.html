@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Faculty &amp; Mentee Assignments{% endblock %}
+{% block eyebrow %}FACULTY MENTORING{% endblock %}
+{% block page_heading %}Faculty &amp; Mentee Assignments{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <section class="panel">
+    <div class="panel-head"><h3>Active Mentee Assignments ({{ assignments|length }})</h3></div>
+    <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Mentee assignments">
+      <table class="data-table">
+        <thead><tr><th>Faculty</th><th>Student</th><th>Year</th><th>Assigned</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for a in assignments %}
+          <tr>
+            <td>{{ a.faculty }}</td>
+            <td><a href="{% url 'student_detail' a.student_id %}" style="font-weight:700;">{{ a.student.name }}</a> ({{ a.student.register_number }})</td>
+            <td>{{ a.academic_year }}</td>
+            <td>{{ a.assigned_date|date:"d M Y" }}</td>
+            <td>
+              {% if is_admin_role %}
+              <form method="post" action="{% url 'faculty:assignment_delete' a.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Remove</button>
+              </form>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty-state">No mentee assignments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>Manage Faculty &amp; Mentees</h3></div>
+
+    <div data-tabs>
+      <div role="tablist" class="tab-list" aria-label="Faculty assignment options">
+        <button type="button" role="tab" id="tab-assign-mentees" class="tab-btn" aria-selected="{% if active_tab != 'create' %}true{% else %}false{% endif %}">
+          Assign Existing Faculty
+        </button>
+        {% if create_faculty_form %}
+        <button type="button" role="tab" id="tab-create-faculty" class="tab-btn" aria-selected="{% if active_tab == 'create' %}true{% else %}false{% endif %}">
+          + New Faculty &amp; Mentees
+        </button>
+        {% endif %}
+      </div>
+
+      <div role="tabpanel" aria-labelledby="tab-assign-mentees" {% if active_tab == 'create' %}hidden="until-found"{% else %}tabindex="0"{% endif %}>
+        <div class="tab-panel-inner">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_mentees">
+            {% for field in assign_form %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.name == 'students' %}
+                <div style="max-block-size:190px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--surface-alt);">
+                  {{ field }}
+                </div>
+              {% else %}
+                {{ field }}
+              {% endif %}
+              {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" style="width:100%;">Assign Selected Mentees</button>
+          </form>
+        </div>
+      </div>
+
+      {% if create_faculty_form %}
+      <div role="tabpanel" aria-labelledby="tab-create-faculty" {% if active_tab != 'create' %}hidden="until-found"{% else %}tabindex="0"{% endif %}>
+        <div class="tab-panel-inner">
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+            Creates a new Faculty account and assigns selected students as their mentees in one step.
+          </p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_faculty_mentees">
+            {% for field in create_faculty_form %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.name == 'mentees' or field.name == 'assigned_subjects' %}
+                <div style="max-block-size:160px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--surface-alt);">
+                  {{ field }}
+                </div>
+              {% else %}
+                {{ field }}
+              {% endif %}
+              {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-emerald" style="width:100%;">Create Faculty &amp; Assign Mentees</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

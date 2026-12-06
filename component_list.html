@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Assessment Components{% endblock %}
+{% block eyebrow %}ASSESSMENTS / COMPONENTS{% endblock %}
+{% block page_heading %}Assessment Components{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_component' %}" class="btn btn-primary btn-sm">＋ Add Component</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Configured Components</h3>
+    <div style="display:flex; gap:8px;">
+      <a href="{% url 'component_marks_list' %}" class="btn btn-outline btn-sm">Student Component Marks</a>
+      <a href="{% url 'pattern_list' %}" class="btn btn-outline btn-sm">Patterns</a>
+    </div>
+  </div>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Assessment components table">
+    <table class="data-table">
+      <thead><tr><th>Subject</th><th>Component</th><th>Type</th><th>Maximum Marks</th></tr></thead>
+      <tbody>
+        {% for component in components %}
+        <tr>
+          <td>{{ component.pattern.subject.subject_code }} — {{ component.pattern.subject.subject_name }}</td>
+          <td><strong>{{ component.component_name }}</strong></td>
+          <td><span class="badge badge-blue">{{ component.get_component_type_display }}</span></td>
+          <td>{{ component.maximum_marks }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty-state">No assessment components configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

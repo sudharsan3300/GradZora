@@ -1,0 +1,344 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GradZora{% endblock %} | Academic, Career &amp; Placement AI</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Primary Sidebar">
+    <div class="brand-box">
+      <div class="brand-mark">GZ</div>
+      <div>
+        <div class="brand-title">GradZora</div>
+        <span class="brand-sub">Academic &amp; Career AI</span>
+      </div>
+    </div>
+
+    {% with path=request.path %}
+    {% if is_admin_role or is_faculty_role or is_placement_role %}
+    <div class="portal-switcher" aria-label="Portal switcher">
+      {% if is_admin_role or is_faculty_role %}
+        <a href="{% url 'home' %}" class="portal-chip {% if path == '/' or '/faculty/' in path %}active{% endif %}">Academic</a>
+      {% endif %}
+      {% if is_placement_role %}
+        <a href="{% url 'placements:officer_portal' %}" class="portal-chip {% if '/placements/officer/' in path %}active{% endif %}">Placements</a>
+      {% endif %}
+      {% if is_admin_role %}
+        <a href="{% url 'portal_student' %}" class="portal-chip {% if '/portal/student/' in path %}active{% endif %}">Student View</a>
+        <a href="{% url 'portal_parent' %}" class="portal-chip {% if '/portal/parent/' in path %}active{% endif %}">Parent View</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="nav-section">Workspace &amp; AI</div>
+    <nav class="side-nav" aria-label="Workspace and AI">
+      <a href="{% url 'home' %}" class="{% if path == '/' %}active{% endif %}" {% if path == '/' %}aria-current="page"{% endif %}>
+        <span class="nav-ico" aria-hidden="true">▦</span> Dashboard
+      </a>
+      <a href="{% url 'campusmind:home' %}" class="{% if '/assistant/' in path %}active{% endif %}" {% if '/assistant/' in path %}aria-current="page"{% endif %}>
+        <span class="nav-ico" aria-hidden="true">✨</span> CampusMind AI
+      </a>
+    </nav>
+
+    {% if is_admin_role or is_faculty_role %}
+      <div class="nav-section">Faculty &amp; Analytics</div>
+      <nav class="side-nav" aria-label="Faculty Analytics">
+        <a href="{% url 'faculty:portal' %}" class="{% if '/faculty/portal/' in path %}active{% endif %}" {% if '/faculty/portal/' in path %}aria-current="page"{% endif %}>
+          <span class="nav-ico" aria-hidden="true">◈</span> Mentoring Hub
+          {% if pending_activities_count %}<span class="nav-badge">{{ pending_activities_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'predictions:prediction_home' %}" class="{% if '/predictions/' in path %}active{% endif %}" {% if '/predictions/' in path %}aria-current="page"{% endif %}>
+          <span class="nav-ico" aria-hidden="true">⌁</span> AI Predictions
+        </a>
+      </nav>
+
+      <div class="nav-section">Academic Records</div>
+      <nav class="side-nav" aria-label="Academic Records">
+        <a href="{% url 'student_list' %}" class="{% if '/students/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">♙</span> Students
+        </a>
+        <a href="{% url 'subject_list' %}" class="{% if '/academics/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">▤</span> Subjects
+        </a>
+        <a href="{% url 'marks_list' %}" class="{% if path == '/marks/' or '/marks/add' in path or '/marks/edit' in path or '/marks/delete' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">✎</span> Marks
+        </a>
+        <a href="{% url 'assessment_list' %}" class="{% if '/marks/assessments' in path or '/marks/patterns' in path or '/marks/components' in path or '/marks/component-marks' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">▣</span> Assessments
+        </a>
+        <a href="{% url 'attendance_home' %}" class="{% if '/attendance/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">◷</span> Smart Attendance
+        </a>
+      </nav>
+
+      <div class="nav-section">Activities, Skills &amp; Career AI</div>
+      <nav class="side-nav" aria-label="Career and Portfolio">
+        <a href="{% url 'activities:list' %}" class="{% if '/activities/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">★</span> Activities Queue
+        </a>
+        <a href="{% url 'skills:hub' %}" class="{% if '/skills/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">❖</span> Skills &amp; Evaluations
+        </a>
+        <a href="{% url 'portfolio:home' %}" class="{% if '/portfolio/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">▤</span> Student Portfolios
+        </a>
+        <a href="{% url 'career_guidance:studio' %}" class="{% if '/career/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">✦</span> AI Career Studio
+        </a>
+        <a href="{% url 'learning:roadmap_home' %}" class="{% if '/learning/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">➔</span> Learning Roadmaps
+        </a>
+        <a href="{% url 'parents:guardian_requests' %}" class="{% if '/parents/guardians/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">🛡</span> Guardian Links
+        </a>
+      </nav>
+    {% endif %}
+
+    {% if is_student_role and not is_admin_role and not is_faculty_role %}
+      <div class="nav-section">Student Portal</div>
+      <nav class="side-nav" aria-label="Student Portal">
+        <a href="{% url 'portal_student' %}" class="{% if '/portal/student/' in path %}active{% endif %}" {% if '/portal/student/' in path %}aria-current="page"{% endif %}>
+          <span class="nav-ico" aria-hidden="true">▦</span> My Dashboard
+        </a>
+        <a href="{% url 'career_guidance:studio' %}" class="{% if '/career/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">✦</span> AI Career &amp; Courses
+        </a>
+        <a href="{% url 'learning:roadmap_home' %}" class="{% if '/learning/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">➔</span> Learning Roadmap
+        </a>
+        <a href="{% url 'skills:hub' %}" class="{% if '/skills/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">❖</span> My Skills
+        </a>
+        <a href="{% url 'portfolio:home' %}" class="{% if '/portfolio/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">▤</span> My Portfolio
+        </a>
+        <a href="{% url 'activities:list' %}" class="{% if '/activities/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">★</span> My Activities
+        </a>
+      </nav>
+      <div class="nav-section">Academics &amp; Placements</div>
+      <nav class="side-nav" aria-label="Student Academics and Placements">
+        {% if current_student %}
+        <a href="{% url 'student_detail' current_student.id %}" class="{% if '/students/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">♙</span> Marks &amp; Attendance
+        </a>
+        {% endif %}
+        <a href="{% url 'placements:board' %}" class="{% if path == '/placements/' %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">💼</span> Internships &amp; Jobs
+        </a>
+        <a href="{% url 'placements:my_applications' %}" class="{% if '/placements/my-applications/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">☑</span> My Applications
+        </a>
+      </nav>
+    {% endif %}
+
+    {% if is_parent_role and not is_admin_role and not is_faculty_role %}
+      <div class="nav-section">Parent / Guardian Portal</div>
+      <nav class="side-nav" aria-label="Parent Portal">
+        <a href="{% url 'portal_parent' %}" class="{% if '/portal/parent/' in path %}active{% endif %}" {% if '/portal/parent/' in path %}aria-current="page"{% endif %}>
+          <span class="nav-ico" aria-hidden="true">▦</span> Ward Overview
+        </a>
+        <a href="{% url 'activities:list' %}" class="{% if '/activities/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">★</span> Verified Activities
+        </a>
+        <a href="{% url 'portfolio:home' %}" class="{% if '/portfolio/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">▤</span> Ward Portfolio
+        </a>
+        <a href="{% url 'learning:roadmap_home' %}" class="{% if '/learning/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">➔</span> Career Roadmap
+        </a>
+      </nav>
+    {% endif %}
+
+    {% if is_placement_role %}
+      <div class="nav-section">Placement Office</div>
+      <nav class="side-nav" aria-label="Placement Office">
+        <a href="{% url 'placements:officer_portal' %}" class="{% if '/placements/officer/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">💼</span> Placement Command
+        </a>
+        <a href="{% url 'placements:companies' %}" class="{% if '/placements/companies/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">🏢</span> Companies
+        </a>
+        <a href="{% url 'placements:board' %}" class="{% if path == '/placements/' %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">📋</span> Opportunities Board
+        </a>
+        <a href="{% url 'placements:readiness' %}" class="{% if '/placements/readiness/' in path %}active{% endif %}">
+          <span class="nav-ico" aria-hidden="true">♙</span> Student Readiness
+        </a>
+      </nav>
+    {% endif %}
+
+    <div class="nav-section">Notifications &amp; System</div>
+    <nav class="side-nav" aria-label="System">
+      <a href="{% url 'notifications:center' %}" class="{% if '/notifications/' in path %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">🔔</span> Notifications &amp; Alerts
+        {% if total_unread_badge %}<span class="nav-badge">{{ total_unread_badge }}</span>{% endif %}
+      </a>
+      {% if is_admin_role or is_faculty_role %}
+      <a href="{% url 'reports_home' %}" class="{% if '/reports/' in path %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">⇩</span> Report Studio
+      </a>
+      {% endif %}
+      {% if is_admin_role %}
+      <a href="{% url 'accounts:faculty_list' %}" class="{% if '/accounts/faculty/' in path %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">⚙</span> Users &amp; Roles
+      </a>
+      <a href="{% url 'audit:log_list' %}" class="{% if '/audit/' in path %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">🗒</span> Audit Log
+      </a>
+      {% endif %}
+      <a href="{% url 'accounts:my_profile' %}" class="{% if '/accounts/profile/' in path %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">◉</span> My Account
+      </a>
+    </nav>
+    {% endwith %}
+
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <div class="user-avatar">
+          {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+        </div>
+        <div class="user-meta">
+          <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+          <span>{{ primary_role_label }}</span>
+        </div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}" style="margin-top: 10px;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline btn-sm" style="width: 100%; background: rgba(255,255,255,0.08); color: #e2e8f0; border-color: rgba(255,255,255,0.12);">
+          Sign Out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="drawer-open-btn" type="button" class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">☰</button>
+        <div>
+          <div class="page-eyebrow">{% block eyebrow %}ACADEMIC &amp; CAREER INTELLIGENCE{% endblock %}</div>
+          <h1 class="page-title">{% block page_heading %}Overview{% endblock %}</h1>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="role-pill {% if is_admin_role %}admin{% elif is_student_role %}student{% elif is_parent_role %}parent{% elif is_placement_role %}placement{% endif %}">
+          {{ primary_role_label }}
+        </span>
+
+        <div class="notif-wrap">
+          <button type="button" class="icon-btn" popovertarget="notif-popover" aria-label="Notifications">
+            🔔 Inbox
+            {% if total_unread_badge %}
+              <span class="notif-count">{{ total_unread_badge }}</span>
+            {% endif %}
+          </button>
+
+          <div id="notif-popover" popover="auto" class="notif-popover">
+            <div class="notif-head">
+              <strong>Notifications &amp; Alerts</strong>
+              <a href="{% url 'notifications:center' %}" style="font-size: 12px; font-weight: 650;">Open Inbox →</a>
+            </div>
+            <div class="notif-list">
+              {% for n in recent_notifications %}
+                <a class="notif-item" href="{{ n.link_url|default:'/notifications/' }}">
+                  <strong>
+                    <span class="badge {% if not n.read_status %}badge-blue{% else %}badge-slate{% endif %}" style="margin-right: 6px;">{{ n.notification_type }}</span>
+                    {{ n.title }}
+                  </strong>
+                  <div>{{ n.message|truncatechars:90 }}</div>
+                  <small>{{ n.created_date|date:"d M Y, h:i A" }}</small>
+                </a>
+              {% endfor %}
+              {% for alert in recent_alerts %}
+                <a class="notif-item" href="{% url 'student_detail' alert.student_id %}">
+                  <strong>
+                    <span class="badge {% if alert.severity == 'CRITICAL' %}badge-red{% else %}badge-amber{% endif %}" style="margin-right: 6px;">
+                      {{ alert.get_alert_type_display }}
+                    </span>
+                  </strong>
+                  <div>{{ alert.student.name }} — {{ alert.title }}</div>
+                  <small>{{ alert.updated_at|date:"d M Y, h:i A" }}</small>
+                </a>
+              {% endfor %}
+              {% if not recent_notifications and not recent_alerts %}
+                <div class="empty-state" style="padding: 20px;">You're all caught up!</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% block topbar_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <main class="page-body">
+      {% if messages %}
+      <div class="flash-stack" role="status" aria-live="polite">
+        {% for message in messages %}
+          <div class="flash {{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Drawer -->
+<dialog id="mobile-drawer" class="mobile-drawer" aria-label="Mobile Navigation">
+  <div class="drawer-inner">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <strong style="color:#fff; font-size:15px;">GradZora</strong>
+      <button id="drawer-close-btn" type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.1); color:#fff;" aria-label="Close menu" autofocus>✕</button>
+    </div>
+    <nav class="side-nav" aria-label="Mobile Primary">
+      <a href="{% url 'home' %}">▦ Dashboard</a>
+      <a href="{% url 'campusmind:home' %}">✨ CampusMind AI</a>
+      {% if is_admin_role or is_faculty_role %}
+        <a href="{% url 'faculty:portal' %}">◈ Mentoring Hub</a>
+        <a href="{% url 'student_list' %}">♙ Students</a>
+        <a href="{% url 'marks_list' %}">✎ Marks</a>
+        <a href="{% url 'attendance_home' %}">◷ Attendance</a>
+        <a href="{% url 'predictions:prediction_home' %}">⌁ AI Predictions</a>
+        <a href="{% url 'activities:list' %}">★ Activities Queue</a>
+        <a href="{% url 'skills:hub' %}">❖ Skills</a>
+        <a href="{% url 'career_guidance:studio' %}">✦ AI Career Studio</a>
+      {% elif is_student_role %}
+        <a href="{% url 'portal_student' %}">▦ Student Dashboard</a>
+        <a href="{% url 'career_guidance:studio' %}">✦ AI Career &amp; Courses</a>
+        <a href="{% url 'learning:roadmap_home' %}">➔ Learning Roadmap</a>
+        <a href="{% url 'skills:hub' %}">❖ My Skills</a>
+        <a href="{% url 'portfolio:home' %}">▤ My Portfolio</a>
+        <a href="{% url 'activities:list' %}">★ My Activities</a>
+        <a href="{% url 'placements:board' %}">💼 Placements</a>
+      {% elif is_parent_role %}
+        <a href="{% url 'portal_parent' %}">▦ Ward Overview</a>
+        <a href="{% url 'activities:list' %}">★ Verified Activities</a>
+        <a href="{% url 'portfolio:home' %}">▤ Ward Portfolio</a>
+      {% endif %}
+      {% if is_placement_role %}
+        <a href="{% url 'placements:officer_portal' %}">💼 Placement Office</a>
+      {% endif %}
+      <a href="{% url 'notifications:center' %}">🔔 Notifications</a>
+      <a href="{% url 'accounts:my_profile' %}">◉ My Account</a>
+    </nav>
+    <form method="post" action="{% url 'accounts:logout' %}" style="margin-top:auto;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Sign Out</button>
+    </form>
+  </div>
+</dialog>
+
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

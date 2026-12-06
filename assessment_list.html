@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Assessments{% endblock %}
+{% block eyebrow %}ACADEMIC RECORDS / ASSESSMENTS{% endblock %}
+{% block page_heading %}Assessment Management{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'add_assessment' %}" class="btn btn-primary btn-sm">＋ Add Assessment</a>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <h3>Internal Assessments ({{ assessments|length }})</h3>
+  </div>
+
+  <search>
+    <form method="get" class="filter-bar">
+      <input type="search" name="search" placeholder="Search student, subject, or assessment..." value="{{ query }}" style="min-inline-size:260px;">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      <a href="{% url 'assessment_list' %}" class="btn btn-outline btn-sm">Reset</a>
+    </form>
+  </search>
+
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Assessments table">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>Type</th>
+          <th>Assessment</th>
+          <th>Score</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in assessments %}
+        <tr>
+          <td><a href="{% url 'student_detail' item.student_id %}" style="font-weight:700;">{{ item.student.name }}</a></td>
+          <td>{{ item.subject.subject_code }} — {{ item.subject.subject_name }}</td>
+          <td><span class="badge badge-blue">{{ item.get_assessment_type_display }}</span></td>
+          <td>{{ item.assessment_name }}</td>
+          <td><strong>{{ item.marks_obtained }}</strong> / {{ item.maximum_marks }}</td>
+          <td>{{ item.assessment_date|date:"d M Y" }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{% url 'edit_assessment' item.id %}" class="btn btn-outline btn-sm">Edit</a>
+            {% if is_admin_role %}
+            <a href="{% url 'delete_assessment' item.id %}" class="btn btn-rose btn-sm">Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-state">No assessments recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
