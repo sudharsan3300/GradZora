@@ -118,7 +118,7 @@ elif os.environ.get('TIDB_HOST'):
         'default': {
             'ENGINE': 'django.db.backends.mysql',
             'NAME': 'student_performance_db',
-            'USER': os.environ.get('TIDB_USER'),
+            'USER': os.environ.get('GRADZORA_DB_USER'),
             'PASSWORD': os.environ.get('GRADZORA_DB_PASSWORD'),
             'HOST': os.environ.get('TIDB_HOST'),
             'PORT': os.environ.get('TIDB_PORT', '4000'),
@@ -192,3 +192,4 @@ LOGOUT_REDIRECT_URL = 'accounts:login'
 
 # Development email backend (prints messages to the terminal).
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
