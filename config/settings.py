@@ -100,24 +100,48 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Database configuration
+DB_ENGINE = os.environ.get('DB_ENGINE', 'mysql').lower()
 
-# Set DB_ENGINE=sqlite for a local demo. Default is MySQL to match the original project.
-if os.environ.get('DB_ENGINE', 'mysql').lower() == 'sqlite':
-    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
-else:
-   DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'student_performance_db',
-        'USER': 'sps_user',
-        'PASSWORD': 'SpsProject@2026',
-        'HOST': 'localhost',
-        'PORT': '3306',
+if DB_ENGINE == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+
+elif os.environ.get('TIDB_HOST'):
+    # TiDB Cloud - Vercel deployment
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': 'student_performance_db',
+            'USER': os.environ.get('TIDB_USER'),
+            'PASSWORD': os.environ.get('GRADZORA_DB_PASSWORD'),
+            'HOST': os.environ.get('TIDB_HOST'),
+            'PORT': os.environ.get('TIDB_PORT', '4000'),
+            'OPTIONS': {
+                'ssl': {
+                    'ca': str(BASE_DIR / 'config' / 'isrgrootx1.pem')
+                }
+            },
+        }
+    }
+
+else:
+    # Local MySQL - your laptop
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': 'student_performance_db',
+            'USER': 'sps_user',
+            'PASSWORD': os.environ.get('LOCAL_DB_PASSWORD', ''),
+            'HOST': 'localhost',
+            'PORT': '3306',
+        }
+    }
 
 
 # Password validation
